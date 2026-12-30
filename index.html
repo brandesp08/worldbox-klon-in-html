@@ -79,7 +79,7 @@ dialog .go{background:#ff6b4a;color:#2a0f16;font-weight:800;padding:0 18px}dialo
 <div id="iB"><button id="iF" aria-pressed="false">Verfolgen</button><button id="iM" aria-expanded="true">Statistik</button></div>
 <div id="iS"><div id="iH"><i></i></div><dl id="iD"></dl><h4>Lebenslauf</h4><ul id="iL"></ul></div></div>
 <section id="rank" hidden aria-label="Rangliste"><header><h2>Rangliste</h2><button id="kX" aria-label="Rangliste schließen">×</button></header><div class="seg"><button id="kS" aria-pressed="true">Stärkste</button><button id="kR" aria-pressed="false">Reichste</button></div><ol id="rl"></ol><p id="kE">Stärke zählt Krieger und Türme.</p></section>
-<section id="econ" hidden aria-label="Wirtschaft"><header><h2>Wirtschaft</h2><button id="eX" aria-label="Wirtschaft schließen">×</button></header><h3>Gold der Völker</h3><div id="eG"></div><h3>Preise im Weltmittel</h3><div id="eP"></div><p>Knappe Güter werden teurer.</p>
+<section id="econ" hidden aria-label="Wirtschaft"><header><h2>Wirtschaft</h2><button id="eX" aria-label="Wirtschaft schließen">×</button></header><h3>Gold der Völker</h3><div id="eG"></div><h3>Preise im Weltmittel</h3><div id="eP"></div><p>Knappe Güter werden teurer.</p><h3>Was ein Schiff kostet</h3><div id="eS"></div><p>Für alle Völker gleich. Bessere Schiffe brauchen einen Hafen.</p>
 <label><input type="checkbox" id="cR" checked>Handelswege zeigen</label><h3 id="eN">Geschäfte</h3><ul id="eL"></ul></section></div>
 <section id="snd" hidden aria-label="Ton"><label><input type="checkbox" id="sO" checked>Ton an</label><label for="sMu">Musik</label><input type="range" id="sMu" min="0" max="100"><label for="sEf">Geräusche</label><input type="range" id="sEf" min="0" max="100"></section>
 <div class="lb"><button id="bTerr" aria-pressed="true"><i></i>Gebiete</button><button id="bRank" aria-expanded="false">Rangliste</button><button id="bEcon" aria-expanded="false">Wirtschaft</button><button id="bSnd" aria-label="Ton" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8h4l5-5v16l-5-5H2Z" fill="currentColor"/><path id="sW" d="M14 8q2 3 0 6m3-9q4 6 0 12"/><path id="sM" d="m14 8 6 6m0-6-6 6"/></svg></button></div>
@@ -816,10 +816,21 @@ let deals=[],dealN=0,routes=true;
 const want=(v,k)=>[v.pop*5+10,30,20,v.pop*.4+4][k],price=(v,k)=>BASE[k]*cl(want(v,k)/((v[GK[k]]||0)+1),.4,3);
 const gname=(k,r)=>k===3?CRAFT[r][0]:GN[k],wealth=v=>(v.gold||0)+GK.reduce((s,q,k)=>s+(v[q]||0)*BASE[k]*.4,0);
 function deal(t){deals.unshift([year(),t]);deals.length>12&&deals.pop()}
-function sendTrader(v,free){let best=null,top=1;
- for(const t of vills.values()){if(t===v||isWar(v.r,t.r)||(t.gold||0)<6||Math.hypot(t.x-v.x,t.y-v.y)>80)continue;
-  for(let k=0;k<4;k++){const q=Math.min(15+15*(v.ship||0),((v[GK[k]]||0)-(k===0?v.pop*2:0))*.4);if(q<2)continue;const e=(price(t,k)-price(v,k))*Math.min(q,t.gold/price(t,k))/(1+Math.hypot(t.x-v.x,t.y-v.y)/15)*(t.r!==v.r&&war[wk(t.r,v.r)]>1?1.6:1);if(e>top){top=e;best={t,k,q}}}}
- if(!best)return;const u=free.find(u=>u.job!=='trade'&&!u.sick);if(!u)return;v[GK[best.k]]-=best.q;u.job='trade';u.tv=best.t.id;u.cargo={k:best.k,q:best.q,r:v.r};u.purse=0;u.back=0;u.boat=1;u.ship=v.ship||0;u.go=2600}
+// Schiffe: Wer übers Meer will, braucht eines aus dem Bestand seines Dorfes (v.fl, je Schiffstyp). Ein Schiff trägt eine Figur.
+// Der Preis ist für alle Völker gleich. Untergegangene Schiffe sind verloren, heimgekehrte kommen in den Bestand zurück (u.sh).
+const SHIPC=[{wood:6},{wood:10,goods:2},{wood:16,stone:3,goods:4},{wood:24,stone:6,goods:6,gold:12}],COSTN={wood:'Holz',stone:'Stein',goods:'Waren',gold:'Gold'};
+const costs=l=>Object.entries(SHIPC[l]).map(([k,n])=>`${n} ${COSTN[k]}`).join(', '),fleet=v=>v.fl??=[0,0,0,0],ships0=v=>fleet(v).reduce((a,b)=>a+b,0);
+function overSea(ax,ay,bx,by){const n=Math.ceil(Math.hypot(bx-ax,by-ay)*1.6);for(let k=1;k<n;k++)if(h[id(ax+(bx-ax)*k/n,ay+(by-ay)*k/n)]<SEA)return true;return false}
+function board(u,v,sea){u.boat=0;u.ship=0;if(u.sh){fleet(v)[u.sh-1]++;u.sh=0}if(!sea)return true;const f=fleet(v);let l=3;while(l>=0&&!f[l])l--;if(l<0)return false;f[l]--;u.sh=l+1;u.ship=l;u.boat=1;return true}
+function shipyard(v,mine,tense){const f=fleet(v),n=ships0(v);for(const u of mine)if(u.sh&&u.job!=='trade'&&u.job!=='raid'&&Math.hypot(u.x-v.x,u.y-v.y)<9&&h[id(u.x,u.y)]>=SEA){f[u.sh-1]++;u.sh=0;u.boat=0}
+ if(n>=Math.min(v.port?16:6,2+v.pop/(tense?3:5)|0))return;const l=v.port?v.ship||0:0,c=SHIPC[l];
+ for(const k in c)if((v[k]||0)<c[k]+(k==='wood'&&n>1?20:0))return; // erst die Häuser, dann die Flotte
+ for(const k in c)v[k]-=c[k];f[l]++;v.built=(v.built||0)+1;sfx('knock',v.x,v.y);if(l)deal(`${v.nm} baut ein Schiff (${SHIPS[l]}) für ${costs(l)}.`)}
+const hold=u=>u.sh?15+15*u.ship:22; // Ladung: Schiff je nach Größe, über Land ein Karren
+function sendTrader(v,free){let best=null,top=1;const f=fleet(v),best0=f[3]?60:f[2]?45:f[1]?30:f[0]?15:0;
+ for(const t of vills.values()){if(t===v||isWar(v.r,t.r)||(t.gold||0)<6||Math.hypot(t.x-v.x,t.y-v.y)>80)continue;const sea=overSea(v.x,v.y,t.x,t.y);if(sea&&!best0)continue;const cap=sea?best0:22;
+  for(let k=0;k<4;k++){const q=Math.min(cap,((v[GK[k]]||0)-(k===0?v.pop*2:0))*.4);if(q<2)continue;const e=(price(t,k)-price(v,k))*Math.min(q,t.gold/price(t,k))/(1+Math.hypot(t.x-v.x,t.y-v.y)/15)*(t.r!==v.r&&war[wk(t.r,v.r)]>1?1.6:1);if(e>top){top=e;best={t,k,q,sea}}}}
+ if(!best)return;const u=free.find(u=>u.job!=='trade'&&!u.sick);if(!u||!board(u,v,best.sea))return;v[GK[best.k]]-=best.q;u.job='trade';u.tv=best.t.id;u.cargo={k:best.k,q:best.q,r:v.r};u.purse=0;u.back=0;u.go=2600}
 function unload(u,v){if(u.cargo)v[GK[u.cargo.k]]=(v[GK[u.cargo.k]]||0)+u.cargo.q;v.gold=(v.gold||0)+(u.purse||0);if(v.id===u.v){bump(u,'trip');bump(u,'earn',u.purse||0);if(u.st.trip===1)life(u,'erste Handelsreise')}u.cargo=null;u.purse=0;u.job=''}
 function trade(u){const v=vills.get(u.v);if(!v){u.cargo=null;u.purse=0;u.job='';return}
  if(u.go--<=0){if(u.back)return unload(u,v);u.back=1;u.go=2600}
@@ -829,7 +840,7 @@ function trade(u){const v=vills.get(u.v);if(!v){u.cargo=null;u.purse=0;u.job='';
  const c=u.cargo;u.back=1;u.go=2600;if(!c)return;const p=price(t,c.k),q=Math.min(c.q,(t.gold||0)/p);
  if(q>.5){const ally=t.r===v.r||war[wk(t.r,v.r)]>1,fee=ally?0:q*p*.15;feel(t.r,v.r,1.6);t.gold+=fee;u.purse-=fee;sfx('coin',u.x,u.y);t.gold-=q*p;t[GK[c.k]]=(t[GK[c.k]]||0)+q;u.purse+=q*p;c.q-=q;dealN++;v.trades=(v.trades||0)+1;deal(`${v.nm} verkauft ${Math.round(q)} ${gname(c.k,c.r)} an ${t.nm} für ${Math.round(q*p)} Gold.`);if(fx.length<150)fx.push({k:'coin',x:u.x,y:u.y,t:0,m:18})}
  if(c.q<1){u.cargo=null;let b=-1,e=1.25;for(let k=0;k<4;k++){const z=price(v,k)/price(t,k);if(z>e&&(t[GK[k]]||0)>want(t,k)*.4){e=z;b=k}}
-  if(b>=0){const y=price(t,b),n=Math.min(15+15*(u.ship||0),t[GK[b]]*.35,u.purse*.7/y);if(n>=1){t[GK[b]]-=n;t.gold+=n*y;u.purse-=n*y;u.cargo={k:b,q:n,r:t.r}}}}}
+  if(b>=0){const y=price(t,b),n=Math.min(hold(u),t[GK[b]]*.35,u.purse*.7/y);if(n>=1){t[GK[b]]-=n;t.gold+=n*y;u.purse-=n*y;u.cargo={k:b,q:n,r:t.r}}}}}
 function economy(v,mine,free,mk,tense){
  v.gold??=0;v.goods??=0;const use=Math.min(v.goods,v.pop*.04);v.goods-=use;v.glad=use>=v.pop*.035;v.gold+=v.pop*(v.glad?.13:.08);
  for(const b of blds){if(b.v!==v.id||b.dead||b.p<1)continue;
@@ -837,6 +848,7 @@ function economy(v,mine,free,mk,tense){
   else if(b.t===1&&(b.l||0)<2&&R()<.5){const l=b.l||0,c=14*(l+1);if(v.gold>c+8&&v.wood>=16&&(!l||v.stone>=4)){v.gold-=c;v.wood-=12;if(l)v.stone-=3;b.l=l+1;b.mx+=40;b.hp+=40;if(near1(b.x,b.y))fx.push({k:'shine',x:b.x+.5,y:b.y,t:0,m:20})}}}
  if(tense&&(v.arm||0)<2&&v.gold>60&&v.goods>8){v.gold-=40;v.goods-=8;v.arm=(v.arm||0)+1;deal(`${v.nm} kauft bessere Rüstungen für 40 Gold.`)}
  const sl=v.ship||0;if(v.port&&sl<3){const [c,n,z]=[[22,0,2],[70,6,6],[150,14,14]][sl];if(v.gold>=c&&v.goods>=n&&v.size>=z&&v.wood>=10){v.gold-=c;v.goods-=n;v.wood-=10;v.ship=sl+1;say(`${v.nm} baut jetzt bessere Schiffe: ${SHIPS[sl+1]}.`)}}
+ shipyard(v,mine,tense);
  if(mk&&R()<.6&&mine.filter(u=>u.job==='trade').length<1+(v.pop>30))sendTrader(v,free)}
 // ---------- Einheiten und Dörfer ----------
 const lifeOf=r=>RACES[r].life*(.3+R()*.7);
@@ -876,6 +888,7 @@ function think(u){
   if(v&&v.pop<70){u.v=v.id;v.pop++;return}
   if(u.age>=16&&canBuild(id(u.x,u.y))&&!nearV(u.x,u.y,0,8,()=>true)){found(u);return}
   const p=[cl(u.x+ri(17)-8,0,W-1),cl(u.y+ri(17)-8,0,H-1)];return task(u,'walk',p,5)}
+ if(u.sh&&Math.hypot(u.x-v.x,u.y-v.y)>12){u.boat=1;u.ship=u.sh-1;task(u,'walk',[v.x,v.y],3);u.go=1500;return} // mit dem Schiff heim
  if(u.carry){task(u,'haul',[v.x,v.y],3);u.go=900;return}
  if(u.age>=6&&u.age<ADULT&&v.sch&&!v.sch.dead&&(u.edu||0)<1&&R()<.75)return task(u,'school',[v.sch.x,v.sch.y],50);
  if(u.age<ADULT)return task(u,'play',spot(u,v,4,i=>!B[i])||[v.x,v.y],20);
@@ -940,15 +953,15 @@ function village(v){
  const q=RACES[v.r],ad=mine.filter(u=>u.age>=16);
  if(v.pop<homes&&v.food>v.pop*1.2&&ad.length>1){const ex=ad.length*q.birth*MT/YT*(v.pop<16?1.7:1)*(v.glad?1.12:1)*cl(1.3-count[v.r]/(huge()?560:380),0,1);let n=ex|0;if(R()<ex-n)n++;if(n&&near1(v.x,v.y))fx.push({k:'heart',x:v.x+.5,y:v.y-.6,t:0,m:22});while(n--){const k=spawn(v.r,v.x+.5+R()-.5,v.y+.8,0,v.id),a=pick(ad),b=pick(ad);k.pa=a===b?[a.nm]:[a.nm,b.nm];life(k,`geboren in ${v.nm}`);gift(k,a,b);for(const e of new Set([a,b])){bump(e,'kid');if(e.st.kid<3)life(e,`Kind ${k.nm} geboren`)}}}
  const tense=[0,1,2,3].some(r=>isWar(v.r,r));
- if(!open){let t=-1;if(v.pop>homes-4&&nh<13&&v.wood>=20)t=1;else if(farms.length<v.pop/7&&v.wood>=4)t=2;else if(!mk&&nh>=2&&v.wood>=18)t=4;else if(!shop&&nh>=3&&v.wood>=16)t=5;else if(!school&&nh>=3&&kids>=3&&v.wood>=20)t=7;else if(!port&&nh>=2&&v.wood>=14&&R()<.7&&(t=coast(v))){v.site=addB(t[0],t[1],6,v.r,v.id);v.wood-=14;t=-1}else if((t=-1,tow<nh/(tense?4:7)&&v.stone>=10))t=3;
+ if(!open){let t=-1;if(v.pop>homes-4&&nh<13&&v.wood>=20)t=1;else if(farms.length<v.pop/7&&v.wood>=5)t=2;else if(!mk&&nh>=2&&v.wood>=18)t=4;else if(!shop&&nh>=3&&v.wood>=16)t=5;else if(!school&&nh>=3&&kids>=3&&v.wood>=20)t=7;else if(!port&&nh>=2&&v.wood>=14&&R()<.7&&(t=coast(v))){v.site=addB(t[0],t[1],6,v.r,v.id);v.wood-=14;t=-1}else if((t=-1,tow<nh/(tense?4:7)&&v.stone>=10))t=3;
   if(t>0){const d=2+Math.sqrt(nh+farms.length+tow)*1.25|0,c=comp[id(v.x,v.y)];for(let k=0;k<25;k++){const x=v.x+ri(d*2+1)-d,y=v.y+ri(d*2+1)-d;if(inb(x,y)&&canBuild(id(x,y))&&comp[id(x,y)]===c&&!(inb(x,y-1)&&B[id(x,y-1)])&&!(inb(x,y+1)&&B[id(x,y+1)])){v.site=addB(x,y,t,v.r,v.id);if(t===3)v.stone-=10;else v.wood-=[0,20,5,0,16,14,0,18][t];break}}}}
  if(v.r===2)for(let k=0;k<3;k++){const x=v.x+ri(13)-6,y=v.y+ri(13)-6;if(inb(x,y)&&h[id(x,y)]>.43&&gr[id(x,y)]!==2&&Math.hypot(x-v.x,y-v.y)<6.5&&gr[id(x,y)]!==3){gr[id(x,y)]=3;mark(id(x,y))}}
  let own=0;for(const o of vills.values())if(o.r===v.r)own++;
  const free=ad.filter(u=>u.job!=='raid'&&u.job!=='settle'&&u.job!=='trade');
  economy(v,mine,free,mk,tense);
- if(v.pop>20&&own<(huge()?22:12)&&free.length>10&&R()<.06){for(let k=0;k<60;k++){const x=v.x+ri(91)-45,y=v.y+ri(91)-45;if(!inb(x,y)||!canBuild(id(x,y))||nearV(x,y,0,11,()=>true))continue;if(k<40&&like(v.r,x,y,4)<.25)continue;
-   for(const u of free.filter(u=>u.job!=='trade').slice(0,6)){u.v=0;u.boat=1;u.ship=v.ship||0;task(u,'settle',[x,y],0);u.go=1800}v.pop-=6;return}}
- if(free.length>=15&&R()<.07){const e=nearV(v.x,v.y,0,75,o=>isWar(v.r,o.r));if(e){const n=free.length*.6|0;for(const u of free.filter(u=>u.job!=='trade').slice(0,n)){u.job='raid';u.tv=e.id;u.boat=1;u.ship=v.ship||0;u.go=1700}feel(v.r,e.r,-2);say(`${v.nm} schickt ${n} Krieger gegen ${e.nm}.`)}}}
+ if(v.pop>20&&own<(huge()?22:12)&&free.length>10&&R()<.06){for(let k=0;k<60;k++){const x=v.x+ri(91)-45,y=v.y+ri(91)-45;if(!inb(x,y)||!canBuild(id(x,y))||nearV(x,y,0,11,()=>true))continue;if(k<40&&like(v.r,x,y,4)<.25)continue;const sea=overSea(v.x,v.y,x,y);if(sea&&ships0(v)<4)continue;
+   for(const u of free.filter(u=>u.job!=='trade').slice(0,6)){if(!board(u,v,sea))break;u.v=0;task(u,'settle',[x,y],0);u.go=1800}v.pop-=6;return}}
+ if(free.length>=15&&R()<.07){const e=nearV(v.x,v.y,0,75,o=>isWar(v.r,o.r));if(e){const sea=overSea(v.x,v.y,e.x,e.y),n=Math.min(free.length*.6|0,sea?ships0(v):99);if(n<5)return;for(const u of free.filter(u=>u.job!=='trade').slice(0,n)){if(!board(u,v,sea))break;u.job='raid';u.tv=e.id;u.go=1700}feel(v.r,e.r,-2);say(`${v.nm} schickt ${n} Krieger gegen ${e.nm}.`)}}}
 // ---------- Naturgewalten ----------
 function ignite(i){if(fire[i]||h[i]<SEA||gr[i]===2)return;fire[i]=30+ri(30);fires.add(i)}
 function setH(i,v){landV++;h[i]=cl(v,.05,.99);compDirty=true;mark(i);if(h[i]<SEA){tr[i]=0;fire[i]=0;fires.delete(i);gr[i]=0;lavas.delete(i);if(B[i])hurtB(B[i],1e5)}}
@@ -1163,7 +1176,7 @@ function card(u,v){const q=RACES[u.r],k=u.st||{},n=x=>Math.round(k[x]||0),o=u.ag
  const L=u.lg||[],l=$('iL');l.previousElementSibling.hidden=!L.length;const T=L.map(([y,t])=>`Jahr ${y}: ${t}`);if([...l.children].map(e=>e.textContent).join()!==T.join())l.replaceChildren(...T.map(t=>{const e=document.createElement('li');e.textContent=t;return e}))}
 function info(){const s=sel;$('info').hidden=!s;if(!s)return;let t,p;
  if(s.ground!=null){const i=s.ground,v=h[i];t=gr[i]===2?'Lava':v<.3?'Tiefes Meer':v<SEA?'Flaches Wasser':tr[i]?TREES[treeKind(i)]+['',', Setzling',', jung',', ausgewachsen'][tr[i]]:gr[i]===1?'Asche':gr[i]===3?'Verdorbener Boden':v<.44?'Strand':bio[i]===2&&v<.76?'Eis und Schnee':bio[i]===1&&v<.66?'Wüste':v<.66?'Wiese':v<.76?'Hügel':v<.92?'Berg':'Schneegipfel';p=fire[i]?'Hier brennt es.':v<SEA?'Nur Siedler und Krieger in Booten kommen hier durch.':v>=.84?'Zu steil zum Bauen.':gr[i]===2?'Tödlich für alle außer Dämonen.':'Hier kann gebaut werden.';const k=tOwn[i],o=k&&realms[k-1];if(terrOn&&o&&vills.has(o.id))p=`Gebiet der ${RACES[o.r].n}, gehört zu ${o.nm}${taken(o)?`, erobert von den ${RACES[o.orig].n}`:''}. `+p}
- else if(s.nm&&s.food!=null){if(!vills.has(s.id)){t=s.nm;p='Dieses Dorf gibt es nicht mehr.'}else{t=s.nm;const kd=s.size>=15?'Stadt':s.size>=6?'Kleinstadt':'Dorf';p=`${kd} der ${RACES[s.r].n}, gegründet im Jahr ${s.born}.${taken(s)?` Im Jahr ${s.won} von den ${RACES[s.orig].n} erobert.`:''} ${s.pop} Bewohner, davon ${s.kids||0} Kinder. Nahrung ${s.food|0}, Holz ${s.wood|0}, Stein ${s.stone|0}, ${CRAFT[s.r][0]} ${s.goods|0}. ${s.gold|0} Gold, ${s.trades||0} Verkäufe.${s.sch?` Schule, Bildung ${Math.round((s.edu||0)*100)} %.`:''}${s.wood<20&&s.pop?' Braucht Holz zum Bauen.':''}${s.port?` Hafen, Schiffe: ${SHIPS[s.ship||0]}.`:''}${s.wp?` Waffen: ${s.wp[0]} Schwert, ${s.wp[1]} Bogen, ${s.wp[2]} Magie.`:''}${s.arm?` Rüstung Stufe ${s.arm}.`:''}`}}
+ else if(s.nm&&s.food!=null){if(!vills.has(s.id)){t=s.nm;p='Dieses Dorf gibt es nicht mehr.'}else{t=s.nm;const kd=s.size>=15?'Stadt':s.size>=6?'Kleinstadt':'Dorf';p=`${kd} der ${RACES[s.r].n}, gegründet im Jahr ${s.born}.${taken(s)?` Im Jahr ${s.won} von den ${RACES[s.orig].n} erobert.`:''} ${s.pop} Bewohner, davon ${s.kids||0} Kinder. Nahrung ${s.food|0}, Holz ${s.wood|0}, Stein ${s.stone|0}, ${CRAFT[s.r][0]} ${s.goods|0}. ${s.gold|0} Gold, ${s.trades||0} Verkäufe.${s.sch?` Schule, Bildung ${Math.round((s.edu||0)*100)} %.`:''}${s.wood<20&&s.pop?' Braucht Holz zum Bauen.':''}${s.port?' Hat einen Hafen.':''} Schiffe im Dorf: ${ships0(s)?fleet(s).map((n,l)=>n?`${n} ${SHIPS[l]}`:'').filter(Boolean).join(', '):'keine'}. Nächstes kostet ${costs(s.port?s.ship||0:0)}.${s.wp?` Waffen: ${s.wp[0]} Schwert, ${s.wp[1]} Bogen, ${s.wp[2]} Magie.`:''}${s.arm?` Rüstung Stufe ${s.arm}.`:''}`}}
  else{const v=vills.get(s.v);t=`${s.nm}, ${RACES[s.r].s}${s.age<ADULT?' (Kind)':''}`;p=s.dead?`Mit ${s.age|0} Jahren verstorben.`:`${s.foe?'Kämpft gerade':s.job&&JOB[s.job]?JOB[s.job][0].toUpperCase()+JOB[s.job].slice(1):'Ruht'}.${s.sick?' Ist krank.':''}${s.boat&&h[id(s.x,s.y)]<SEA?` Fährt mit: ${SHIPS[s.ship||0]}.`:''}${s.job==='trade'&&s.cargo?` Trägt ${Math.round(s.cargo.q)} ${gname(s.cargo.k,s.cargo.r)}.`:''}`;card(s,v)}
  const isU=s.age!=null,isV=s.food!=null&&vills.has(s.id);$('iC').hidden=!isU;$('iS').hidden=!isU||!statsOn;$('iB').hidden=!(isU&&!s.dead||isV);$('iM').hidden=!isU;$('iF').textContent=isV?'Bewohner beobachten':follow?'Nicht mehr folgen':'Verfolgen';$('iF').setAttribute('aria-pressed',follow);$('iM').setAttribute('aria-expanded',statsOn);
  if($('iT').textContent!==t)$('iT').textContent=t;if($('iP').textContent!==p)$('iP').textContent=p}
@@ -1208,7 +1221,7 @@ function ranking(){const m=new Map();for(const v of vills.values())m.set(v.id,{v
 $('kS').onclick=()=>{setRich(false);ranking()};$('kR').onclick=()=>{setRich(true);ranking()};
 const bars=(n,c)=>n.map((t,i)=>`<div class="er"><span>${t}</span><div class="bar"><i style="background:${c[i]}"></i></div><b></b></div>`).join('');
 $('eG').innerHTML=bars(RACES.map(q=>q.n),RACES.map(q=>q.c));$('eP').innerHTML=bars(GN,['#f0c948','#b9804a','#aeb8cc','#ff8fae']);
-function econView(){const G=[0,0,0,0],P=[0,0,0,0],n=vills.size;for(const v of vills.values()){G[v.r]+=v.gold||0;for(let k=0;k<4;k++)P[k]+=price(v,k)/n}for(const u of units)if(u.purse)G[u.r]+=u.purse;
+function econView(){$('eS').innerHTML=SHIPS.map((n,l)=>`<p>${n}: ${costs(l)}</p>`).join('');const G=[0,0,0,0],P=[0,0,0,0],n=vills.size;for(const v of vills.values()){G[v.r]+=v.gold||0;for(let k=0;k<4;k++)P[k]+=price(v,k)/n}for(const u of units)if(u.purse)G[u.r]+=u.purse;
  const m=Math.max(1,...G),row=(d,w,t)=>{d.querySelector('i').style.width=w+'%';d.lastChild.textContent=t};
  for(let k=0;k<4;k++){row($('eG').children[k],G[k]/m*100,Math.round(G[k]));row($('eP').children[k],n?P[k]/BASE[k]/3*100:0,n?P[k].toFixed(1).replace('.',','):'-')}
  $('eN').textContent=`Geschäfte, bisher ${dealN}`;$('eL').replaceChildren(...(deals.length?deals.slice(0,6):[[year(),'Noch kein Handel. Dörfer brauchen zuerst einen Markt.']]).map(([y,t])=>{const l=document.createElement('li');l.textContent=`Jahr ${y}: ${t}`;return l}))}
