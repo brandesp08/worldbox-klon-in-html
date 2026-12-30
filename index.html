@@ -79,7 +79,7 @@ dialog .go{background:#ff6b4a;color:#2a0f16;font-weight:800;padding:0 18px}dialo
 <div id="iB"><button id="iF" aria-pressed="false">Verfolgen</button><button id="iM" aria-expanded="true">Statistik</button></div>
 <div id="iS"><div id="iH"><i></i></div><dl id="iD"></dl><h4>Lebenslauf</h4><ul id="iL"></ul></div></div>
 <section id="rank" hidden aria-label="Rangliste"><header><h2>Rangliste</h2><button id="kX" aria-label="Rangliste schließen">×</button></header><div class="seg"><button id="kS" aria-pressed="true">Stärkste</button><button id="kR" aria-pressed="false">Reichste</button></div><ol id="rl"></ol><p id="kE">Stärke zählt Krieger und Türme.</p></section>
-<section id="econ" hidden aria-label="Wirtschaft"><header><h2>Wirtschaft</h2><button id="eX" aria-label="Wirtschaft schließen">×</button></header><h3>Gold der Völker</h3><div id="eG"></div><h3>Preise im Weltmittel</h3><div id="eP"></div><p>Knappe Güter werden teurer.</p><h3>Was ein Schiff kostet</h3><div id="eS"></div><p>Für alle Völker gleich. Bessere Schiffe brauchen einen Hafen.</p>
+<section id="econ" hidden aria-label="Wirtschaft"><header><h2>Wirtschaft</h2><button id="eX" aria-label="Wirtschaft schließen">×</button></header><h3>Gold der Völker</h3><div id="eG"></div><h3>Preise im Weltmittel</h3><div id="eP"></div><p>Knappe Güter werden teurer.</p><h3>Was ein Schiff kostet</h3><div id="eS"></div><p>Für alle Völker gleich. Bessere Schiffe brauchen einen Hafen.</p><h3>Was eine Straße kostet</h3><p>Trampelpfad: nur Arbeit</p><p>Schotterweg: 1 Stein je Feld</p><p>Pflaster: 2 Stein je Feld</p>
 <label><input type="checkbox" id="cR" checked>Handelswege zeigen</label><h3 id="eN">Geschäfte</h3><ul id="eL"></ul></section></div>
 <section id="snd" hidden aria-label="Ton"><label><input type="checkbox" id="sO" checked>Ton an</label><label for="sMu">Musik</label><input type="range" id="sMu" min="0" max="100"><label for="sEf">Geräusche</label><input type="range" id="sEf" min="0" max="100"></section>
 <div class="lb"><button id="bTerr" aria-pressed="true"><i></i>Gebiete</button><button id="bRank" aria-expanded="false">Rangliste</button><button id="bEcon" aria-expanded="false">Wirtschaft</button><button id="bSnd" aria-label="Ton" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8h4l5-5v16l-5-5H2Z" fill="currentColor"/><path id="sW" d="M14 8q2 3 0 6m3-9q4 6 0 12"/><path id="sM" d="m14 8 6 6m0-6-6 6"/></svg></button></div>
@@ -126,7 +126,9 @@ let logDirty=true;
 const land=document.createElement('canvas');land.width=W*TS;land.height=H*TS;
 const lc=land.getContext('2d'),dirty=new Set();
 const nz=new Float32Array(4096);for(let i=0;i<4096;i++)nz[i]=R()-.5;
-const mark=i=>{const x=i%W,y=i/W|0;for(let b=-3;b<-1;b++)for(let a=-1;a<2;a++)inb(x+a,y+b)&&woodD.add(i+a+b*W);for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)inb(x+a,y+b)&&dirty.add(i+a+b*W)};
+// Straßen: rd = Ausbaustufe (1 Trampelpfad, 2 Schotterweg, 3 Pflaster) + Volk*4. Wasser und Lava zerstören sie, Bäume wachsen nicht darauf.
+let rd=new Uint8Array(N);
+const mark=i=>{if(rd[i]){if(h[i]<SEA||gr[i]===2)rd[i]=0;else if(tr[i])tr[i]=0}const x=i%W,y=i/W|0;for(let b=-3;b<-1;b++)for(let a=-1;a<2;a++)inb(x+a,y+b)&&woodD.add(i+a+b*W);for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)inb(x+a,y+b)&&dirty.add(i+a+b*W)};
 let img=lc.createImageData(TS,TS),px=img.data;const hh=new Float32Array(9),ss=new Float32Array(9);
 const BANDS=[[.2,10,66,77],[.3,13,82,92],[.36,22,105,112],[.388,43,138,138],[SEA,150,214,196],[.44,238,212,150],[.52,150,186,92],[.62,122,168,80],[.68,98,146,76],[.76,146,130,112],[.84,122,106,104],[.92,150,138,142],[9,244,246,250]];
 const hAt=(x,y)=>h[cl(y,0,H-1)*W+cl(x,0,W-1)];
@@ -159,7 +161,8 @@ function shadeTile(i,S,D,ox,oy,dw){
    if(v>.345&&v<.388){const e=(v-.345)*9;r+=(196-r)*e*(.5+f);g+=(206-g)*e*(.5+f);l+=(160-l)*e*(.5+f)*.8}
    if(cold){r+=(170-r)*cold;g+=(205-g)*cold;l+=(222-l)*cold}}
   D[p]=r;D[p+1]=g;D[p+2]=l;D[p+3]=255}}}
-function tileImg(i){shadeTile(i,TS,px,0,0,TS);lc.putImageData(img,(i%W)*TS,(i/W|0)*TS);const c=chunks.get((i/W/CS|0)*100+(i%W/CS|0));if(c)c.old=true}
+function tileImg(i){shadeTile(i,TS,px,0,0,TS);lc.putImageData(img,(i%W)*TS,(i/W|0)*TS);const X=i%W,Y=i/W|0;let near=rd[i];for(let k=0;k<8&&!near;k++)near=rAt(X+D8[k][0],Y+D8[k][1]);if(near){lc.save();lc.beginPath();lc.rect(X*TS,Y*TS,TS,TS);lc.clip();lc.scale(TS,TS);drawRoads(lc,X-1,Y-1,X+1,Y+1,false);lc.restore()}
+ const c=chunks.get((i/W/CS|0)*100+(i%W/CS|0));if(c)c.old=true}
 // ---------- Nahansicht ----------
 // Beim Heranzoomen wird das Land stückweise in hoher Auflösung gemalt, mit Halmen, Blumen, Steinen, Muscheln und Korallen.
 let CZ=19;const CS=8,CP=48,chunks=new Map(),CB=CS*32,CD=CS*CP,cBuf=new Uint8ClampedArray(CB*CB*4),cImg=new ImageData(CD,CD);
@@ -173,7 +176,7 @@ const dropChunks=()=>{for(const c of chunks.values())freeC(c.c);chunks.clear()};
 function chunkArt(cx,cy){const c=newC(),x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;
  for(let b=0;b<CS;b++)for(let a=0;a<CS;a++){const X=cx*CS+a,Y=cy*CS+b;if(inb(X,Y))shadeTile(Y*W+X,32,cBuf,a*32,b*32,CB)}
  enlarge(Math.min(CS,H-cy*CS));x.putImageData(cImg,0,0);x.setTransform(CP,0,0,CP,-cx*CS*CP,-cy*CS*CP);
- for(let Y=cy*CS-1;Y<=cy*CS+CS;Y++)for(let X=cx*CS-1;X<=cx*CS+CS;X++)if(inb(X,Y))decals(x,X,Y);return c}
+ for(let Y=cy*CS-1;Y<=cy*CS+CS;Y++)for(let X=cx*CS-1;X<=cx*CS+CS;X++)if(inb(X,Y))decals(x,X,Y);drawRoads(x,cx*CS-1,cy*CS-1,cx*CS+CS,cy*CS+CS,true);return c}
 function decals(x,X,Y){const i=Y*W+X,v=h[i],K=bio[i],G=gr[i],wood1=tr[i]>0;let sd=i*2654435761|0;const q=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},q2=a=>(q()-.5)*2*a;
  const zone=ns(X*2.300,Y*2.300);
  // Halme, je Farbton in einem Zug
@@ -236,6 +239,42 @@ function drawLand(x0,y0,x1,y1,z){const X0=Math.max(0,x0/CS|0),Y0=Math.max(0,y0/C
  todo.sort((a,b)=>a[0]-b[0]);for(const [,a,b,k,c] of todo){if(c&&now-c.m<700)continue;chunks.set(k,{c:chunkArt(a,b),t:now,m:now,b:c?c.b:now,old:false});if(c)freeC(c.c);if(performance.now()-now>7)break}
  const max=(X1-X0+3)*(Y1-Y0+3)+12;if(chunks.size>max)for(const [k] of [...chunks].filter(e=>e[1].t<now).sort((a,b)=>a[1].t-b[1].t).slice(0,chunks.size-max)){freeC(chunks.get(k).c);chunks.delete(k)}
  while(cPool.length>24&&now-cPool[0][1]>400)cPool.shift()[0].width=0}
+// ---------- Straßen ----------
+const rJit=(i,s)=>.5+((Math.imul(i+s*77,2654435761)>>>8)%100/100-.5)*.24,rAt=(X,Y)=>inb(X,Y)?rd[Y*W+X]:0,rMid=(X,Y)=>[X+rJit(Y*W+X,0),Y+rJit(Y*W+X,1)];
+// Ein Feld liefert seine Wegstücke als Kurven [x0,y0, cx,cy, x1,y1]: durchgehend bei zwei Nachbarn, sonst von der Mitte aus
+function rSegs(X,Y){const c=rMid(X,Y),E=[];for(let k=0;k<8;k++){const a=X+D8[k][0],b=Y+D8[k][1];if(!rAt(a,b)||k>3&&(rAt(a,Y)||rAt(X,b)))continue;const m=rMid(a,b);E.push([(c[0]+m[0])/2,(c[1]+m[1])/2])}
+ if(E.length===2)return{c,n:2,s:[[...E[0],...c,...E[1]]]};return{c,n:E.length,s:E.map(e=>[...c,(c[0]+e[0])/2,(c[1]+e[1])/2,...e])}}
+const RBASE=[[['#4a341f55',.56],['#94724a',.36],['#b8966a',.2]],[['#2f242060',.72],['#7d6a52',.58],['#a8957a',.48]]],
+ RPAVE=[[['#2a201c70',.84],['#6b625c',.72],['#786d64',.6]],[['#24402c60',.84],['#86a888',.72],['#5f8a62',.6]],[['#1c0b1490',.86],['#2a141e',.72],['#ff6a1e',.56]],[['#1c203070',.86],['#565e74',.74],['#3a4052',.62]]],
+ RFAR=['#c4b8a8','#e0ead6','#5a3442','#a2abc0'],RSTONE=[['#b9ada0','#a3978b','#cdc0ae','#968e88','#b5a08c'],['#e6eedc','#d3e0cf','#f2f7ea','#c4d6c4'],['#3e2632','#4c303e','#33202a','#5a3848'],['#949db2','#838ca3','#a7b0c4','#7a8298']];
+function drawRoads(x,X0,Y0,X1,Y1,fine){const T=[];for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++){const v=rAt(X,Y);if(v)T.push({X,Y,i:Y*W+X,l:v&3,r:v>>2,...rSegs(X,Y)})}if(!T.length)return;
+ x.lineCap='round';x.lineJoin='round';
+ for(let l=1;l<4;l++)for(let r=0;r<(l<3?1:4);r++){const A=T.filter(t=>t.l===l&&(l<3||t.r===r));if(!A.length)continue;const L=l<3?RBASE[l-1]:RPAVE[r];
+  for(let k=0;k<3;k++){x.strokeStyle=!fine&&l===3&&k===2?RFAR[r]:L[k][0];x.lineWidth=L[k][1];x.beginPath();for(const t of A){if(!t.n){x.moveTo(...t.c);x.lineTo(t.c[0]+.01,t.c[1])}for(const e of t.s){x.moveTo(e[0],e[1]);x.quadraticCurveTo(e[2],e[3],e[4],e[5])}}x.stroke()}}
+ if(!fine)return;
+ for(const t of T){let sd=t.i*7919|0;const q=()=>{sd=sd+0x6D2B79F5|0;let z=Math.imul(sd^sd>>>15,1|sd);z=z+Math.imul(z^z>>>7,61|z)^z;return((z^z>>>14)>>>0)/4294967296},q2=a=>(q()-.5)*2*a,C=RSTONE[t.r],pk=a=>a[q()*a.length|0];
+  const at=(e,k)=>{const m=1-k,a=m*m*e[0]+2*m*k*e[2]+k*k*e[4],b=m*m*e[1]+2*m*k*e[3]+k*k*e[5],w=Math.atan2(2*m*(e[3]-e[1])+2*k*(e[5]-e[3]),2*m*(e[2]-e[0])+2*k*(e[4]-e[2]));return[a,b,w]};
+  const each=(e,st,f)=>{const n=Math.max(1,Math.round((Math.hypot(e[2]-e[0],e[3]-e[1])+Math.hypot(e[4]-e[2],e[5]-e[3]))/st));for(let j=0;j<n;j++){const [a,b,w]=at(e,(j+.5)/n);x.save();x.translate(a,b);x.rotate(w);f(j,(a*9+b*7|0));x.restore()}};
+  const peb=(a,b,z,c)=>{el(x,'#1c0b2450',a+z*.25,b+z*.35,z,z*.75);el(x,c,a,b,z,z*.75);el(x,'#ffffff60',a-z*.3,b-z*.3,z*.35,z*.22)};
+  const slab=(a,b,w,g,c)=>{rr(x,tint(c,-.4),a-w/2+.004,b-g/2+.006,w,g,.02);rr(x,c,a-w/2,b-g/2,w-.006,g-.008,.02);ln(x,tint(c,.45),.007,a-w/2+.014,b-g/2+.01,a+w/2-.024,b-g/2+.01);for(let k=0;k<2;k++)el(x,tint(c,q2(.3)),a+q2(w*.35),b+q2(g*.3),.006)};
+  for(const e of t.s){
+   if(t.l===1){each(e,.05,()=>{if(q()<.55)el(x,pk(['#7d5d38','#d0b080','#a07c50']),q2(.03),q2(.15),.012+q()*.016,.008);if(q()<.3)peb(0,q2(.17),.012+q()*.012,'#a89c90');if(q()<.5){const v=(q()<.5?-1:1)*(.15+q()*.07);for(let k=0;k<3;k++)ln(x,k%2?'#5f9a48':'#86b85c',.012,k*.012,v,k*.012+q2(.03),v-.04-q()*.03)}});
+    each(e,.13,j=>{const v=j%2?.045:-.045;el(x,'#6f522f90',0,v,.032,.017);el(x,'#6f522f90',.038,v,.012,.012)})}
+   if(t.l===2){each(e,.035,()=>{for(const v of [-.11,.11])el(x,'#7d6a5290',0,v+q2(.012),.026,.02);for(let k=0;k<3;k++){const z=.008+q()*.014;el(x,'#4a3d3260',z*.3,z*.4,z,z*.8);const v=q2(.22);el(x,pk(['#c9b89c','#8f7f6a','#b0a08a','#ddd0b8','#7a6e62']),q2(.02),v,z,z*.8)}});each(e,.11,()=>{for(const v of [-.265,.265])if(q()<.85)peb(q2(.02),v+q2(.015),.026+q()*.014,pk(['#a39a94','#8a8280','#beb4aa']));if(q()<.3)for(let k=0;k<3;k++)ln(x,'#6fa04f',.01,k*.01,q2(.03),k*.01+q2(.02),-.05)})}
+   if(t.l===3){const r=t.r;
+    if(r===0){each(e,.082,j=>{let v=-.275+(j%2)*.03;while(v<.25){const w=.075+q()*.045;slab(0,v+w/2,.078,Math.min(w,.285-v)-.004,pk(C));v+=w}});each(e,.15,()=>{for(const v of [-.325,.325])slab(0,v,.142,.062,pk(['#8d837b','#a0958b','#7d746d']))})}
+    if(r===1){each(e,.17,j=>{const m=q2(.07);for(const [a,b] of [[-.275,m],[m,.275]]){const c=pk(C),g=b-a-.02;slab(q2(.008),(a+b)/2,.158,g,c);if(q()<.5)ln(x,'#a9c4ae',.008,q2(.05),(a+b)/2-g*.3,q2(.05),(a+b)/2+g*.3)}for(let k=0;k<4;k++)el(x,pk(['#6fa866','#8cc47a']),.085,q2(.27),.016,.01)});each(e,.12,j=>{for(const v of [-.325,.325]){el(x,'#e0c070',0,v,.017);el(x,'#fff3c0',-.004,v-.005,.007);if(q()<.4){const a=q2(.04),b=v*1.14,c=pk(['#ff9ab8','#fff','#c9b0f2','#ffe27a']);for(let k=0;k<5;k++)el(x,c,a+Math.cos(k*1.257)*.017,b+Math.sin(k*1.257)*.017,.012);el(x,'#ffd65a',a,b,.009)}}})}
+    if(r===2){each(e,.13,j=>{for(const o of [-.19,0,.19]){const P=[],a=(j%2?.03:-.03)*(o?1:-1);for(let k=0;k<7;k++){const z=k*.8976,m=.8+q()*.28;P.push(a+Math.cos(z)*.066*m,o+Math.sin(z)*.092*m)}poly(x,'#150a10',...P.map((p,k)=>p+.007));const c=pk(C);poly(x,c,...P);poly(x,tint(c,.14),...P.map((p,k)=>k%2?o+(p-o)*.6-.008:a+(p-a)*.6-.008))}if(q()<.5)el(x,'#ffd23f',q2(.05),q()<.5?.095:-.095,.011)});each(e,.16,()=>{for(const v of [-1,1]){x.save();x.translate(0,v*.33);poly(x,'#1c0b1490',-.02,.012,.05,.02,.02,.045);poly(x,'#efe2c8',-.024,.02,-.01,-.055,.024,.02);poly(x,'#bfae92',.004,.02,-.01,-.055,.024,.02);x.restore()}})}
+    if(r===3){each(e,.15,j=>{for(const [a,b] of j%2?[[-.29,-.1],[-.09,-.03],[.03,.17],[.18,.29]]:[[-.29,-.18],[-.17,-.03],[.03,.09],[.1,.29]])slab(0,(a+b)/2,.142,b-a-.008,pk(C));rr(x,'#7a5418',-.075,-.022,.151,.044,0);rr(x,'#d9a441',-.075,-.018,.151,.036,0);ln(x,'#ffe9a0',.007,-.075,-.012,.075,-.012);if(j%2){el(x,'#3a2c18',0,0,.017);el(x,'#8fc4ff',0,0,.012)}});each(e,.2,()=>{for(const v of [-.335,.335]){slab(0,v,.19,.066,pk(['#6f778c','#7c8499']));el(x,'#d9a441',0,v,.01)}})}}}
+  if(t.l===3&&t.n!==2){const [a,b]=t.c,c=RPAVE[t.r];el(x,c[1][0],a,b,.37);el(x,c[2][0],a,b,.33);for(const [n,m,z] of [[13,.275,.052],[7,.15,.05]])for(let k=0;k<n;k++){const w=k/n*6.283;x.save();x.translate(a+Math.cos(w)*m,b+Math.sin(w)*m);x.rotate(w);slab(0,0,z*1.900,m*6.283/n-.012,pk(C));x.restore()}
+   el(x,tint(C[0],-.4),a,b,.075);el(x,['#d9b45a','#f2f7ea','#ff8a3a','#d9a441'][t.r],a,b,.062);el(x,['#fff0c0','#ffe27a','#ffe27a','#8fc4ff'][t.r],a,b,.032)}
+  const hs=(Math.imul(t.i,40503)>>>7)%(t.l===3?5:t.l===2?11:99);if(t.n===2&&hs===0){const [a0,b0,w]=at(t.s[0],.5),sg=Math.cos(w)>=0?-1:1,a=a0-Math.sin(w)*-.5*sg*-1,b=b0+Math.cos(w)*.5*sg;el(x,'#0b1a2a50',a+.04,b+.01,.12,.04);
+   const gl=(X,Y,R0,c)=>{const G=x.createRadialGradient(X,Y,0,X,Y,R0);G.addColorStop(0,c+'b0');G.addColorStop(1,c+'00');x.fillStyle=G;x.fillRect(X-R0,Y-R0,R0*2,R0*2)};
+   if(t.l===2){ln(x,'#4a2f1c',.055,a,b,a,b-.42);ln(x,'#8a5a34',.036,a,b,a,b-.42);poly(x,'#5a3a22',a-.16,b-.4,a+.12,b-.4,a+.19,b-.34,a+.12,b-.28,a-.16,b-.28);poly(x,'#b98a52',a-.15,b-.39,a+.115,b-.39,a+.17,b-.34,a+.115,b-.29,a-.15,b-.29);ln(x,'#6b4426',.012,a-.1,b-.35,a+.07,b-.35);ln(x,'#6b4426',.012,a-.1,b-.32,a+.03,b-.32)}
+   else if(t.r===0){ln(x,'#1c1620',.045,a,b,a,b-.5);ln(x,'#4a4454',.022,a-.006,b,a-.006,b-.5);rr(x,'#6f655f',a-.05,b-.04,.1,.05,.01);gl(a,b-.58,.34,'#ffc85a');rr(x,'#1c1620',a-.055,b-.65,.11,.15,.02);rr(x,'#ffe08a',a-.038,b-.63,.076,.11,.012);el(x,'#fffbe0',a,b-.57,.018,.03);poly(x,'#1c1620',a-.075,b-.645,a,b-.72,a+.075,b-.645)}
+   else if(t.r===1){x.strokeStyle='#5a8a48';x.lineWidth=.03;x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a-.06,b-.4,a+.08,b-.5);x.stroke();el(x,'#6fb05a',a-.05,b-.2,.06,.025);gl(a+.09,b-.42,.32,'#8ff0d0');for(const k of [-.045,0,.045])poly(x,k?'#c9b0f2':'#e8dcff',a+.09+k-.03,b-.47,a+.09+k,b-.36,a+.09+k+.03,b-.47);el(x,'#c9b0f2',a+.09,b-.475,.075,.035);el(x,'#fffbd0',a+.09,b-.41,.022)}
+   else if(t.r===2){ln(x,'#1c0b14',.055,a,b,a,b-.42);ln(x,'#6a4a3a',.03,a,b,a,b-.42);gl(a,b-.52,.36,'#ff7a2a');poly(x,'#ff5a1e',a-.075,b-.42,a-.02,b-.68,a+.025,b-.56,a+.06,b-.62,a+.075,b-.42);poly(x,'#ffd23f',a-.04,b-.42,a,b-.58,a+.04,b-.42);el(x,'#f4e8d0',a,b-.33,.055,.05);el(x,'#2a1020',a-.02,b-.335,.013);el(x,'#2a1020',a+.02,b-.335,.013)}
+   else{rr(x,'#4f5567',a-.08,b-.2,.16,.21,.015);rr(x,'#949db2',a-.08,b-.2,.08,.2,.01);rr(x,'#d9a441',a-.09,b-.22,.18,.035,.005);gl(a,b-.34,.32,'#7db7ff');poly(x,'#4f8fe8',a-.055,b-.22,a-.045,b-.38,a,b-.48,a+.05,b-.36,a+.05,b-.22);poly(x,'#c5e2ff',a-.055,b-.22,a-.045,b-.38,a,b-.48,a,b-.22)}}}}
 // ---------- Lebendiges Meer ----------
 const pods=()=>Array.from({length:W*H/184|0},(_,k)=>[R()*W,R()*H,R()*9,k%5]);let POD=pods();
 function drawSea(x0,y0,x1,y1,z,T){
@@ -654,7 +693,7 @@ const PLACES=[['Nordamerika',-101,45],['Südamerika',-59,-14],['Europa',22,53],[
 // Zwei Weltgrößen: 200 x 138 Felder oder riesig mit 480 x 331. Die riesige Karte liegt gröber im Speicher, nah wird sie genauso fein gemalt.
 const huge=()=>W>300;
 function sizeWorld(w,q){if(w===W&&q===H)return;W=w;H=q;N=W*H;const b=huge();TS=b?8:16;PT=b?3:6;CZ=b?15:19;NEAR=b?14:15;
- h=new Float32Array(N);gr=new Uint8Array(N);tr=new Uint8Array(N);fire=new Uint8Array(N);lava=new Uint8Array(N);bio=new Uint8Array(N);comp=new Uint16Array(N);B=new Array(N).fill(null);
+ h=new Float32Array(N);gr=new Uint8Array(N);tr=new Uint8Array(N);fire=new Uint8Array(N);lava=new Uint8Array(N);rd=new Uint8Array(N);bio=new Uint8Array(N);comp=new Uint16Array(N);B=new Array(N).fill(null);
  land.width=wood.width=W*TS;land.height=wood.height=H*TS;img=lc.createImageData(TS,TS);px=img.data;PW=W*PT;PH=H*PT;terr.width=PW;terr.height=PH;tImg=tc.createImageData(PW,PH);tPx=new Uint32Array(tImg.data.buffer);pOwn=new Uint8Array(PW*PH);tOwn=new Uint8Array(N);terrSig='';GW=W>>3;GH=(H>>3)+1;grid=[];
  dirty.clear();woodD.clear();dropChunks();waves=ripples();POD=pods()}
 function makeEarth(){place=NEWF();const Z=W/160,Q=W/200;
@@ -705,7 +744,7 @@ const STAR=[0,1,2,0],hero=r=>cv(52,56,x=>{x.drawImage(fig(r,5),4,8,40,48);const 
 const ease=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*ease(cl(t,0,1));
 // Ausschlag eines Schlages: ausholen, zuschlagen, zurück
 const swing=(p,rest,up,down)=>p<.3?mix(rest,up,p/.3):p<.55?mix(up,down,(p-.3)/.25):mix(down,rest,(p-.55)/.45);
-const WORK={wood:3,stone:4,food:5,build:6,craft:6,plant:4};
+const WORK={wood:3,stone:4,food:5,build:6,craft:6,plant:4,road:4};
 function drawUnit(o,x,y,al,now){
  const still=calm.matches,sea=h[id(x,y)]<SEA,mv=speed>0&&Math.abs(o.x-o.px)+Math.abs(o.y-o.py)>.002,kid=o.age<ADULT,arm=!kid&&(o.job==='raid'||o.foe),s=(kid?.5+o.age*.028:1)*.95*(has(o,1)?1.25:1),hg=s*1.2,T=still?0:now/1000+o.id*.37,w=wpn(o);
  if(sel===o){g.strokeStyle='#fff';g.lineWidth=.1;g.beginPath();g.ellipse(x,y,.6,.3,0,0,7);g.stroke()}
@@ -736,7 +775,7 @@ function drawUnit(o,x,y,al,now){
  }else if(work&&!still){const c=Math.sin(T*5),a=o.job==='food'?1.1+c*.5:mix(-.7,1.5,(c+1)/2);hold(work,.28,-.38,a,.5)}
  g.restore();
  // Späne, Funken, Halme und Staub bei der Arbeit
- if(work&&!still){const p=(T*5/6.283+.65)%1,C={wood:['#c98a4a','#e8c48a'],stone:['#ffe08a','#aeb8cc'],food:['#f0c948','#8dc63f'],build:['#e9dcd0','#c9b7a0'],craft:MAGIC[o.r],plant:['#8a5a34','#8dc63f']}[o.job];if(p<.5){g.globalAlpha=1-p*2;for(let k=0;k<4;k++)el(g,C[k%2],.62+(k-1.500)*p*.55,-.25-Math.sin(p*Math.PI*1.400)*(.35+k%2*.2),.055)}g.globalAlpha=1}
+ if(work&&!still){const p=(T*5/6.283+.65)%1,C={wood:['#c98a4a','#e8c48a'],stone:['#ffe08a','#aeb8cc'],food:['#f0c948','#8dc63f'],build:['#e9dcd0','#c9b7a0'],craft:MAGIC[o.r],plant:['#8a5a34','#8dc63f'],road:['#cbb99c','#8a7a68']}[o.job];if(p<.5){g.globalAlpha=1-p*2;for(let k=0;k<4;k++)el(g,C[k%2],.62+(k-1.500)*p*.55,-.25-Math.sin(p*Math.PI*1.400)*(.35+k%2*.2),.055)}g.globalAlpha=1}
  if(o.carry){g.save();g.translate(-.05,-hg*.62+dy);g.rotate(-.12);rr(g,'#7a4a2c',-.72,-.13,1.44,.26,.1);rr(g,'#a06a42',-.72,-.13,1.44,.1,.05);el(g,'#e8c48a',.7,0,.09,.13);el(g,'#b98a52',.7,0,.045,.07);g.restore()}
  if((o.job==='school'||o.job==='teach')&&!mv){poly(g,'#fff',.05,-.45,.3,-.5,.3,-.24,.05,-.19);poly(g,'#dfe7f2',.3,-.5,.55,-.45,.55,-.19,.3,-.24);ln(g,'#c7432e',.04,.3,-.5,.3,-.24);if(!still)for(let k=0;k<2;k++){const p=(T*.35+k*.5)%1;g.globalAlpha=Math.sin(p*Math.PI);g.save();if(o.left)g.scale(-1,1);const X=(o.left?-1:1)*.3+Math.sin(p*5+k)*.15,Y=-.6-p*.9;if((o.id+k)%2)ln(g,'#ffe08a',.05,X-.1,Y+.12,X,Y-.12,X+.1,Y+.12);else{ln(g,'#7fdfff',.05,X-.1,Y,X+.1,Y);ln(g,'#7fdfff',.05,X,Y-.1,X,Y+.1)}g.restore()}g.globalAlpha=1}
  if(o.slow>tick){g.globalAlpha=.6;for(let k=0;k<3;k++)poly(g,'#bff2ff',-.3+k*.3,-.02,-.22+k*.3,-.28-k%2*.1,-.14+k*.3,-.02);g.globalAlpha=1}
@@ -765,7 +804,7 @@ function noise(seed){const g=new Float32Array(1024).map(()=>R());return(x,y)=>{c
 function genesis(form,people){
  sizeWorld(...(form===5?[480,331]:[200,138]));
  units=[];vills=new Map();blds=[];fx=[];tors=[];drags=[];volc=[];fires.clear();lavas.clear();follow=false;log=[];deals=[];dealN=0;tick=0;nid=1;sel=null;war=[];rel=[];warY=[];for(const [a,b] of PAIRS)rel[wk(a,b)]=MOOD0(a,b)+ri(20)-10;quiet=true;
- B.fill(null);gr.fill(0);tr.fill(0);fire.fill(0);lava.fill(0);
+ B.fill(null);rd.fill(0);gr.fill(0);tr.fill(0);fire.fill(0);lava.fill(0);
  bio.fill(0);earth=form>3;landV++;if(earth)makeEarth();
  const n=noise(),m=noise(),ox=R()*20,sc=[17,30,10,20][form];
  if(!earth)for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
@@ -785,7 +824,7 @@ function genesis(form,people){
  [0,1,3].forEach(a=>{war[wk(a,2)]=1;rel[wk(a,2)]=-55});quiet=false;
  center()}
 function components(){comp.fill(0);let c=0;const st=[];for(let s=0;s<N;s++){if(comp[s]||h[s]<SEA)continue;c++;comp[s]=c;st.push(s);while(st.length){const i=st.pop(),x=i%W,y=i/W|0;for(let d=0;d<4;d++){const X=x+D8[d][0],Y=y+D8[d][1],j=Y*W+X;if(inb(X,Y)&&!comp[j]&&h[j]>=SEA){comp[j]=c;st.push(j)}}}}compDirty=false}
-const canBuild=i=>h[i]>=.43&&h[i]<.84&&!B[i]&&gr[i]!==2&&!fire[i];
+const canBuild=i=>h[i]>=.43&&h[i]<.84&&!B[i]&&!rd[i]&&gr[i]!==2&&!fire[i];
 function likes(r,i){return r===0?h[i]>.44&&h[i]<.66&&!tr[i]&&!gr[i]&&bio[i]%3===0:r===1?tr[i]>0:r===2?gr[i]===3||gr[i]===1:h[i]>=.66}
 function like(r,x,y,d){let s=0;for(let k=0;k<12;k++){const X=x+ri(d*2+1)-d,Y=y+ri(d*2+1)-d;if(inb(X,Y)&&likes(r,id(X,Y)))s++}return s/12}
 // ---------- Diplomatie ----------
@@ -830,12 +869,12 @@ const hold=u=>u.sh?15+15*u.ship:22; // Ladung: Schiff je nach Größe, über Lan
 function sendTrader(v,free){let best=null,top=1;const f=fleet(v),best0=f[3]?60:f[2]?45:f[1]?30:f[0]?15:0;
  for(const t of vills.values()){if(t===v||isWar(v.r,t.r)||(t.gold||0)<6||Math.hypot(t.x-v.x,t.y-v.y)>80)continue;const sea=overSea(v.x,v.y,t.x,t.y);if(sea&&!best0)continue;const cap=sea?best0:22;
   for(let k=0;k<4;k++){const q=Math.min(cap,((v[GK[k]]||0)-(k===0?v.pop*2:0))*.4);if(q<2)continue;const e=(price(t,k)-price(v,k))*Math.min(q,t.gold/price(t,k))/(1+Math.hypot(t.x-v.x,t.y-v.y)/15)*(t.r!==v.r&&war[wk(t.r,v.r)]>1?1.6:1);if(e>top){top=e;best={t,k,q,sea}}}}
- if(!best)return;const u=free.find(u=>u.job!=='trade'&&!u.sick);if(!u||!board(u,v,best.sea))return;v[GK[best.k]]-=best.q;u.job='trade';u.tv=best.t.id;u.cargo={k:best.k,q:best.q,r:v.r};u.purse=0;u.back=0;u.go=2600}
+ if(!best)return;const u=free.find(u=>u.job!=='trade'&&!u.sick);if(!u||!board(u,v,best.sea))return;v[GK[best.k]]-=best.q;u.job='trade';u.tv=best.t.id;u.cargo={k:best.k,q:best.q,r:v.r};u.purse=0;u.back=0;u.wg=-1;u.go=2600}
 function unload(u,v){if(u.cargo)v[GK[u.cargo.k]]=(v[GK[u.cargo.k]]||0)+u.cargo.q;v.gold=(v.gold||0)+(u.purse||0);if(v.id===u.v){bump(u,'trip');bump(u,'earn',u.purse||0);if(u.st.trip===1)life(u,'erste Handelsreise')}u.cargo=null;u.purse=0;u.job=''}
 function trade(u){const v=vills.get(u.v);if(!v){u.cargo=null;u.purse=0;u.job='';return}
  if((u.go-=.5)<=0){if(u.back)return unload(u,v);u.back=1;u.go=2600}
  const t=u.back?v:vills.get(u.tv);if(!t||!u.back&&isWar(u.r,t.r)){u.back=1;return}
- if(Math.hypot(t.x+.5-u.x,t.y+.9-u.y)>1.2){move(u,t.x+.5,t.y+.9);return}
+ if(Math.hypot(t.x+.5-u.x,t.y+.9-u.y)>1.2){travel(u,t.x+.5,t.y+.9);return}
  if(u.back)return unload(u,v);
  const c=u.cargo;u.back=1;u.go=2600;if(!c)return;const p=price(t,c.k),q=Math.min(c.q,(t.gold||0)/p);
  if(q>.5){const ally=t.r===v.r||war[wk(t.r,v.r)]>1,fee=ally?0:q*p*.15;feel(t.r,v.r,1.6);t.gold+=fee;u.purse-=fee;sfx('coin',u.x,u.y);t.gold-=q*p;t[GK[c.k]]=(t[GK[c.k]]||0)+q;u.purse+=q*p;c.q-=q;dealN++;v.trades=(v.trades||0)+1;deal(`${v.nm} verkauft ${Math.round(q)} ${gname(c.k,c.r)} an ${t.nm} für ${Math.round(q*p)} Gold.`);if(fx.length<150)fx.push({k:'coin',x:u.x,y:u.y,t:0,m:18})}
@@ -871,10 +910,30 @@ let grid=[],GW=W>>3,GH=(H>>3)+1;
 function regrid(){for(let i=0;i<GW*GH;i++)grid[i]?grid[i].length=0:grid[i]=[];for(const u of units)grid[(u.y>>3)*GW+(u.x>>3)].push(u)}
 function around(x,y,d,f){const a=Math.max(0,x-d>>3),b=Math.min(GW-1,x+d>>3),c=Math.max(0,y-d>>3),e=Math.min(GH-1,y+d>>3);for(let j=c;j<=e;j++)for(let i=a;i<=b;i++)for(const u of grid[j*GW+i]){if(u.dead)continue;const q=Math.hypot(u.x-x,u.y-y);if(q<=d)f(u,q)}}
 function pass(u,x,y){if(x<.2||y<.2||x>=W-.2||y>=H-.2)return false;const i=id(x,y);if(gr[i]===2&&u.r!==2&&gr[id(u.x,u.y)]!==2)return false;return h[i]>=SEA||u.boat||h[id(u.x,u.y)]<SEA}
+// ---------- Straßenbau ----------
+// Wegsuche über Land: vorhandene Straßen sind billig, Wald und Hügel teuer. Liefert Feldnummern von a nach b.
+function route(a,b){const ax=a%W,ay=a/W|0,bx=b%W,by=b/W|0,m=9,x0=Math.max(0,Math.min(ax,bx)-m),y0=Math.max(0,Math.min(ay,by)-m),w=Math.min(W-1,Math.max(ax,bx)+m)-x0+1,q=Math.min(H-1,Math.max(ay,by)+m)-y0+1,D=new Int32Array(w*q).fill(1e9),P=new Int32Array(w*q).fill(-1),Q=[];
+ const S=(ay-y0)*w+ax-x0,G=(by-y0)*w+bx-x0;D[S]=0;Q[0]=[S];const free=(x,y)=>{if(x<0||y<0||x>=w||y>=q)return 0;const i=(y+y0)*W+x+x0;return h[i]>=SEA&&h[i]<.84&&gr[i]!==2&&!B[i]};
+ for(let c=0;c<Q.length;c++){const L=Q[c];if(!L)continue;for(const n of L){if(D[n]!==c)continue;if(n===G){const o=[];for(let k=G;k>=0;k=P[k])o.push(((k/w|0)+y0)*W+k%w+x0);return o.reverse()}const x=n%w,y=n/w|0;
+   for(let k=0;k<8;k++){const X=x+D8[k][0],Y=y+D8[k][1],j=Y*w+X;if(!free(X,Y)&&!(X===bx-x0&&Y===by-y0))continue;if(k>3&&!(free(X,y)&&free(x,Y)))continue;const i=(Y+y0)*W+X+x0,d=c+Math.round((k>3?14:10)*(rd[i]?.5:1+(tr[i]?.5:0)+(h[i]>.76?2.5:h[i]>.66?.8:0)+(gr[i]===3?.1:0)));if(d<D[j]){D[j]=d;P[j]=n;(Q[d]??=[]).push(j)}}}}return null}
+const ROADS=['','Trampelpfad','Schotterweg','gepflasterte Straße'],ROADC=[0,0,1,2],ROADT=[0,16,24,32],doorOf=b=>b.y+1<H?(b.y+1)*W+b.x:-1;
+const roadTodo=(i,s)=>(rd[i]&3)<s&&!B[i]&&h[i]>=SEA&&gr[i]!==2;
+// Ein Dorf plant immer nur einen Bauabschnitt: erst Wege zu den eigenen Häusern, dann zu befreundeten Nachbarn, danach den Ausbau
+function planRoad(v){v.ways??=[];const p=v.road;if(p){if(p.p.some(i=>roadTodo(i,p.s))&&++p.t<90)return;v.road=null;const w=v.ways.find(w=>w[0]===p.g);w?w[1]=p.s:v.ways.push([p.g,p.s]);
+   if(p.o&&p.s<3&&p.t<90){const o=vills.get(p.o);if(o)say(p.s===1?`Ein Weg verbindet jetzt ${v.nm} und ${o.nm}.`:`Der Weg von ${v.nm} nach ${o.nm} ist jetzt geschottert.`)}else if(p.o&&p.t<90){const o=vills.get(p.o);if(o)say(`Eine gepflasterte Straße verbindet jetzt ${v.nm} und ${o.nm}.`)}return}
+ if(v.pop<8||R()<.4)return;const s0=doorOf(v),c=comp[id(v.x,v.y)],start=(g,s,o)=>{const p=s0>=0&&h[s0]>=SEA?route(s0,g):null;if(!p||p.length>75){v.ways.push([g,9]);return}v.road={g,s,o,t:0,p,c:[]}},has=g=>v.ways.some(w=>w[0]===g);
+ for(const b of blds)if(b.v===v.id&&b.t&&b.t!==2&&b.p>=1&&!b.dead){const g=doorOf(b);if(g>=0&&h[g]>=SEA&&!B[g]&&comp[g]===c&&!has(g))return start(g,1)}
+ if(v.pop>=12){let best=null,m=48;for(const o of vills.values()){const g=doorOf(o),d=Math.hypot(o.x-v.x,o.y-v.y);if(o===v||d>=m||comp[id(o.x,o.y)]!==c||o.r!==v.r&&(war[wk(o.r,v.r)]||0)<2||g<0||h[g]<SEA||has(g)||(o.ways||[]).some(w=>w[0]===s0&&w[1]<9))continue;m=d;best=o}if(best)return start(doorOf(best),1,best.id)}
+ const top=v.size>=6?3:v.pop>=14?2:1;if(v.stone<16)return;let w=null;for(const k of v.ways)if(k[1]<top&&(!w||k[1]<w[1]))w=k;if(w){const k=w[1]+1,o=[...vills.values()].find(o=>o!==v&&doorOf(o)===w[0]);const p=route(s0,w[0]);if(p)v.road={g:w[0],s:k,o:o?.id,t:0,p,c:[]};else w[1]=9}}
+// Der nächste freie Abschnitt für einen Arbeiter. Belegte Felder bleiben eine Weile reserviert.
+function roadJob(u,v){const p=v.road;if(!p||v.stone<ROADC[p.s]+6)return false;for(let k=0;k<p.p.length;k++){const i=p.p[k];if(!roadTodo(i,p.s)||(p.c[k]||0)>tick)continue;p.c[k]=tick+500;task(u,'road',[i%W,i/W|0],ROADT[p.s]);u.go=700;u.rt=i;return true}return false}
+function layRoad(u,v){const p=v.road,i=u.rt;if(!p||!roadTodo(i,p.s)||v.stone<ROADC[p.s])return;v.stone-=ROADC[p.s];if(tr[i])v.wood+=tr[i]*1.5;tr[i]=0;rd[i]=Math.min(p.s,(rd[i]&3)+1)|u.r<<2;landV++;mark(i);bump(u,'road');sfx('knock',u.x,u.y);u.rk=(u.rk||0)+1;if(u.rk%7)roadJob(u,v)}
+// Händler an Land folgen dem besten Weg
+function travel(u,x,y){if(u.sh)return move(u,x,y);const g=id(x,y);if(u.wg!==g){u.wg=g;u.way=route(id(u.x,u.y),g)||[]}while(u.way.length&&Math.hypot(u.way[0]%W+.5-u.x,(u.way[0]/W|0)+.5-u.y)<.75)u.way.shift();if(u.way.length>1){const i=u.way[0];return move(u,i%W+.5,(i/W|0)+.5)}return move(u,x,y)}
 // Lauftempo an Land und Fahrt auf See, als Anteil des Grundtempos. Zeitlimits (u.go) laufen passend langsamer.
 const WALK=.55,SAIL=.5;
 function move(u,x,y){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(d<.12)return true;const i=id(u.x,u.y);
- let s=RACES[u.r].spd*(h[i]<SEA?SAIL*SHIPV[u.boat?u.ship||0:0]:WALK*(h[i]>.84?.35:h[i]>.76?.48:h[i]>.66?.65:1))*(has(u,2)?1.45:1)*(u.age<ADULT?.85:u.job==='trade'?1.8:1)*(u.slow>tick?.55:1);s=Math.min(s,d);let a=Math.atan2(dy,dx);
+ let s=RACES[u.r].spd*(h[i]<SEA?SAIL*SHIPV[u.boat?u.ship||0:0]:WALK*(h[i]>.84?.35:h[i]>.76?.48:h[i]>.66?.65:1)*[1,1.15,1.35,1.6][rd[i]&3])*(has(u,2)?1.45:1)*(u.age<ADULT?.85:u.job==='trade'?1.8:1)*(u.slow>tick?.55:1);s=Math.min(s,d);let a=Math.atan2(dy,dx);
  for(const o of [0,.7,1.4,2.1]){const A=a+o*u.side,X=u.x+Math.cos(A)*s,Y=u.y+Math.sin(A)*s;if(pass(u,X,Y)){if(Math.abs(X-u.x)>.01)u.left=X<u.x?1:0;u.x=X;u.y=Y;return d<.3}}
  u.side=-u.side;return false}
 function spot(u,v,d,f){const c=comp[id(u.x,u.y)];for(let k=0;k<30;k++){const x=v.x+ri(d*2+1)-d,y=v.y+ri(d*2+1)-d;if(inb(x,y)&&comp[id(x,y)]===c&&gr[id(x,y)]!==2&&f(id(x,y)))return[x,y]}return null}
@@ -896,13 +955,14 @@ function think(u){
  if(u.age<ADULT)return task(u,'play',spot(u,v,4,i=>!B[i])||[v.x,v.y],20);
  const open=blds.length&&v.site&&!v.site.dead&&v.site.p<1?v.site:null;
  if(open&&R()<.55)return task(u,'build',[open.x,open.y],25);
+ if(v.road&&R()<.2){u.rk=0;if(roadJob(u,v))return}
  if(v.sch&&!v.sch.dead&&v.kids>1&&(v.tch||0)<tick&&R()<.5){v.tch=tick+190;return task(u,'teach',[v.sch.x,v.sch.y],150)}
  const nf=v.food<v.pop*3?3:.8,nw=v.wood<20?2.4:v.wood<45?1.2:v.wood<70?.1:0,ns=v.stone<20?.6:.08,cr=CRAFT[u.r],nc=v.shop&&!v.shop.dead&&(v.goods||0)<v.pop*.8+12&&v[cr[1]]>cr[2]*3+(cr[1]==='food'?v.pop*2:0)?.9:0;let q=R()*(nf+nw+ns+nc+.35),p;
  if((q-=nc)<0)return task(u,'craft',[v.shop.x,v.shop.y],28);
  if((q-=nf)<0){const f=v.farms&&R()<.75?pick(v.farms):null;if(f&&!f.dead)return task(u,'food',[f.x,f.y],24);p=spot(u,v,8,i=>!B[i]&&(R()<.25||likes(u.r,i)));if(p)return task(u,'food',p,30)}
  else if((q-=nw)<0){p=findTree(u,v);if(p){task(u,'wood',p,38);u.go=700;return}p=spot(u,v,9,i=>!tr[i]&&!B[i]&&!gr[i]&&bio[i]%3===0&&h[i]>.46&&h[i]<.72);if(p)return task(u,'plant',p,24)}
  else if((q-=ns)<0){p=spot(u,v,12,i=>h[i]>.67);if(p)return task(u,'stone',p,34)}
- task(u,'walk',spot(u,v,5,i=>!B[i])||[v.x,v.y],15)}
+ task(u,'walk',R()<.5&&spot(u,v,6,i=>rd[i])||spot(u,v,5,i=>!B[i])||[v.x,v.y],15)}
 function finish(u){const v=vills.get(u.v),i=id(u.x,u.y),j=u.job;u.job='';if(!v)return;
  const f=skill(u);
  if(j==='food'){const n=(B[i]&&B[i].t===2?15:likes(u.r,i)?12:8)*f;v.food+=n;bump(u,'food',n)}
@@ -915,6 +975,7 @@ function finish(u){const v=vills.get(u.v),i=id(u.x,u.y),j=u.job;u.job='';if(!v)r
  if(j==='craft'){const c=CRAFT[v.r];if(v[c[1]]>=c[2]){v[c[1]]-=c[2];v.goods=(v.goods||0)+2*f;bump(u,'craft',2*f)}}
  if(j==='stone'){const n=(u.r===3?6:3)*f;v.stone+=n;bump(u,'stone',n)}
  if(j==='build'&&v.site){sfx('knock',u.x,u.y);const was=v.site.p;v.site.p=Math.min(1,was+.3*f);if(was<1&&v.site.p>=1)bump(u,'built')}
+ if(j==='road')layRoad(u,v);
  if(j==='teach'){bump(u,'teach')}
  if(j==='school'&&v.sch){const was=u.edu||0;u.edu=Math.min(1,was+((v.tch||0)>tick?.05:.022)*(has(u,0)?2:1));if(was<1&&u.edu>=1){life(u,'Schule abgeschlossen');if(near1(u.x,u.y))fx.push({k:'shine',x:u.x,y:u.y-.6,z:.7,t:0,m:20})}}}
 const near1=(a,b)=>fx.length<220&&(a==null||Math.hypot(a-view.x,b-view.y)<70);
@@ -960,7 +1021,7 @@ function village(v){
  if(v.r===2)for(let k=0;k<3;k++){const x=v.x+ri(13)-6,y=v.y+ri(13)-6;if(inb(x,y)&&h[id(x,y)]>.43&&gr[id(x,y)]!==2&&Math.hypot(x-v.x,y-v.y)<6.5&&gr[id(x,y)]!==3){gr[id(x,y)]=3;mark(id(x,y))}}
  let own=0;for(const o of vills.values())if(o.r===v.r)own++;
  const free=ad.filter(u=>u.job!=='raid'&&u.job!=='settle'&&u.job!=='trade');
- economy(v,mine,free,mk,tense);
+ planRoad(v);economy(v,mine,free,mk,tense);
  if(v.pop>20&&own<(huge()?22:12)&&free.length>10&&R()<.06){for(let k=0;k<60;k++){const x=v.x+ri(91)-45,y=v.y+ri(91)-45;if(!inb(x,y)||!canBuild(id(x,y))||nearV(x,y,0,11,()=>true))continue;if(k<40&&like(v.r,x,y,4)<.25)continue;const sea=overSea(v.x,v.y,x,y);if(sea&&ships0(v)<4)continue;
    for(const u of free.filter(u=>u.job!=='trade').slice(0,6)){if(!board(u,v,sea))break;u.v=0;task(u,'settle',[x,y],0);u.go=1800}v.pop-=6;return}}
  if(free.length>=15&&R()<.07){const e=nearV(v.x,v.y,0,75,o=>isWar(v.r,o.r));if(e){const sea=overSea(v.x,v.y,e.x,e.y),n=Math.min(free.length*.6|0,sea?ships0(v):99);if(n<5)return;for(const u of free.filter(u=>u.job!=='trade').slice(0,n)){if(!board(u,v,sea))break;u.job='raid';u.tv=e.id;u.go=1700}feel(v.r,e.r,-2);say(`${v.nm} schickt ${n} Krieger gegen ${e.nm}.`)}}}
@@ -1160,7 +1221,7 @@ function drawFx(f,al){const p=cl((f.t+(speed?al:0))/f.m,0,1),q=1-p;g.globalAlpha
 // ---------- Oberfläche ----------
 let toastT=0;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 function inspect(x,y){let b=null,bd=cl(16/view.z,1.1,3);around(x,y+.4,bd+.5,(u,d)=>{if(d<bd){bd=d;b=u}});if(!b){const B2=[[0,0],[0,1],[1,0],[-1,0]].map(d=>inb(x+d[0],y+d[1])&&B[id(x+d[0],y+d[1])]).find(Boolean);b=B2?vills.get(B2.v):null}setFollow(false);sel=b||{ground:id(x,y)};info()}
-const JOB={food:'sammelt Nahrung',wood:'fällt einen Baum',stone:'bricht Stein',build:'baut',raid:'zieht in den Krieg',settle:'sucht eine neue Heimat',home:'kehrt heim',craft:'arbeitet in der Werkstatt',trade:'ist als Händler unterwegs',walk:'ist unterwegs',play:'spielt',haul:'trägt Holz nach Hause',plant:'pflanzt Bäume',school:'lernt in der Schule',teach:'unterrichtet in der Schule',hide:'läuft nach Hause in Sicherheit'};
+const JOB={food:'sammelt Nahrung',wood:'fällt einen Baum',stone:'bricht Stein',build:'baut',road:'baut an einer Straße',raid:'zieht in den Krieg',settle:'sucht eine neue Heimat',home:'kehrt heim',craft:'arbeitet in der Werkstatt',trade:'ist als Händler unterwegs',walk:'ist unterwegs',play:'spielt',haul:'trägt Holz nach Hause',plant:'pflanzt Bäume',school:'lernt in der Schule',teach:'unterrichtet in der Schule',hide:'läuft nach Hause in Sicherheit'};
 let statsOn=true,faceKey='';
 // Verfolgen: Die Kamera bleibt bei der Figur, bis man die Karte selbst verschiebt.
 function setFollow(o){follow=!!(o&&sel&&sel.age!=null&&!sel.dead);if(follow){view.z=Math.max(view.z,34);clampV();if(innerWidth<=600)statsOn=false}}
@@ -1171,14 +1232,14 @@ function card(u,v){const q=RACES[u.r],k=u.st||{},n=x=>Math.round(k[x]||0),o=u.ag
  if(faceKey!==key){faceKey=key;const c=$('iC').getContext('2d');c.clearRect(0,0,100,120);c.drawImage(fig(u.r,o,0,u.id>>2&3),2,4,96,115)}
  $('iH').firstChild.style.width=cl(u.hp/mhp(u)*100,0,100)+'%';const w=wpn(u),grown=u.age>=ADULT;
  const D=[['Leben',`${Math.max(0,u.hp|0)} von ${mhp(u)|0}`],['Alter',`${u.age|0} Jahre`],['Höchstalter',`${q.life} Jahre`],['Talente',u.tal?u.tal.map(k=>TAL[k][0]).join(', '):'keine'],['Dorf',v?v.nm:'keins'],['Eltern',u.pa?u.pa.join(', '):'unbekannt'],['Kinder',n('kid')],['Bildung',Math.round((u.edu||0)*100)+' %']];
- if(grown)D.push(['Waffe',WN[w]+(w===2?` (${MAGIC[u.r][2]})`:'')],['Angriff',Math.round(q.dmg*[1.1,.95,1.35][w]*(1+.12*(v?.arm||0))*(1+.15*(u.edu||0))*(has(u,3)?1.3:1))],['Siege',u.kills],['Bäume gefällt',n('tree')],['Holz gebracht',n('wood')],['Nahrung gesammelt',n('food')],['Stein gebrochen',n('stone')],['Häuser fertig gebaut',n('built')],['Waren hergestellt',n('craft')],['Handelsreisen',n('trip')]);
+ if(grown)D.push(['Waffe',WN[w]+(w===2?` (${MAGIC[u.r][2]})`:'')],['Angriff',Math.round(q.dmg*[1.1,.95,1.35][w]*(1+.12*(v?.arm||0))*(1+.15*(u.edu||0))*(has(u,3)?1.3:1))],['Siege',u.kills],['Bäume gefällt',n('tree')],['Holz gebracht',n('wood')],['Nahrung gesammelt',n('food')],['Stein gebrochen',n('stone')],['Häuser fertig gebaut',n('built')],['Straßenfelder gebaut',n('road')],['Waren hergestellt',n('craft')],['Handelsreisen',n('trip')]);
  if(k.teach)D.push(['Unterricht gegeben',n('teach')]);if(k.plant)D.push(['Bäume gepflanzt',n('plant')]);
  const d=$('iD');if(d.children.length!==D.length*2)d.replaceChildren(...D.flatMap(()=>[document.createElement('dt'),document.createElement('dd')]));
  D.forEach(([a,b],i)=>{const x=d.children[i*2],y=d.children[i*2+1];if(x.textContent!==a)x.textContent=a;if(y.textContent!==b+'')y.textContent=b});
  const L=u.lg||[],l=$('iL');l.previousElementSibling.hidden=!L.length;const T=L.map(([y,t])=>`Jahr ${y}: ${t}`);if([...l.children].map(e=>e.textContent).join()!==T.join())l.replaceChildren(...T.map(t=>{const e=document.createElement('li');e.textContent=t;return e}))}
 function info(){const s=sel;$('info').hidden=!s;if(!s)return;let t,p;
- if(s.ground!=null){const i=s.ground,v=h[i];t=gr[i]===2?'Lava':v<.3?'Tiefes Meer':v<SEA?'Flaches Wasser':tr[i]?TREES[treeKind(i)]+['',', Setzling',', jung',', ausgewachsen'][tr[i]]:gr[i]===1?'Asche':gr[i]===3?'Verdorbener Boden':v<.44?'Strand':bio[i]===2&&v<.76?'Eis und Schnee':bio[i]===1&&v<.66?'Wüste':v<.66?'Wiese':v<.76?'Hügel':v<.92?'Berg':'Schneegipfel';p=fire[i]?'Hier brennt es.':v<SEA?'Nur Siedler und Krieger in Booten kommen hier durch.':v>=.84?'Zu steil zum Bauen.':gr[i]===2?'Tödlich für alle außer Dämonen.':'Hier kann gebaut werden.';const k=tOwn[i],o=k&&realms[k-1];if(terrOn&&o&&vills.has(o.id))p=`Gebiet der ${RACES[o.r].n}, gehört zu ${o.nm}${taken(o)?`, erobert von den ${RACES[o.orig].n}`:''}. `+p}
- else if(s.nm&&s.food!=null){if(!vills.has(s.id)){t=s.nm;p='Dieses Dorf gibt es nicht mehr.'}else{t=s.nm;const kd=s.size>=15?'Stadt':s.size>=6?'Kleinstadt':'Dorf';p=`${kd} der ${RACES[s.r].n}, gegründet im Jahr ${s.born}.${taken(s)?` Im Jahr ${s.won} von den ${RACES[s.orig].n} erobert.`:''} ${s.pop} Bewohner, davon ${s.kids||0} Kinder. Nahrung ${s.food|0}, Holz ${s.wood|0}, Stein ${s.stone|0}, ${CRAFT[s.r][0]} ${s.goods|0}. ${s.gold|0} Gold, ${s.trades||0} Verkäufe.${s.sch?` Schule, Bildung ${Math.round((s.edu||0)*100)} %.`:''}${s.wood<20&&s.pop?' Braucht Holz zum Bauen.':''}${s.port?' Hat einen Hafen.':''} Schiffe im Dorf: ${ships0(s)?fleet(s).map((n,l)=>n?`${n} ${SHIPS[l]}`:'').filter(Boolean).join(', '):'keine'}. Nächstes kostet ${costs(s.port?s.ship||0:0)}.${s.wp?` Waffen: ${s.wp[0]} Schwert, ${s.wp[1]} Bogen, ${s.wp[2]} Magie.`:''}${s.arm?` Rüstung Stufe ${s.arm}.`:''}`}}
+ if(s.ground!=null){const i=s.ground,v=h[i];t=gr[i]===2?'Lava':v<.3?'Tiefes Meer':v<SEA?'Flaches Wasser':tr[i]?TREES[treeKind(i)]+['',', Setzling',', jung',', ausgewachsen'][tr[i]]:gr[i]===1?'Asche':gr[i]===3?'Verdorbener Boden':v<.44?'Strand':bio[i]===2&&v<.76?'Eis und Schnee':bio[i]===1&&v<.66?'Wüste':v<.66?'Wiese':v<.76?'Hügel':v<.92?'Berg':'Schneegipfel';if(rd[i])t=['','Trampelpfad','Schotterweg','Gepflasterte Straße'][rd[i]&3];p=fire[i]?'Hier brennt es.':rd[i]?`Gebaut von den ${RACES[rd[i]>>2].n.replace(/e$/,'en')}. Hier läuft man ${[0,15,35,60][rd[i]&3]} % schneller.`:v<SEA?'Nur Siedler und Krieger in Booten kommen hier durch.':v>=.84?'Zu steil zum Bauen.':gr[i]===2?'Tödlich für alle außer Dämonen.':'Hier kann gebaut werden.';const k=tOwn[i],o=k&&realms[k-1];if(terrOn&&o&&vills.has(o.id))p=`Gebiet der ${RACES[o.r].n}, gehört zu ${o.nm}${taken(o)?`, erobert von den ${RACES[o.orig].n}`:''}. `+p}
+ else if(s.nm&&s.food!=null){if(!vills.has(s.id)){t=s.nm;p='Dieses Dorf gibt es nicht mehr.'}else{t=s.nm;const kd=s.size>=15?'Stadt':s.size>=6?'Kleinstadt':'Dorf';p=`${kd} der ${RACES[s.r].n}, gegründet im Jahr ${s.born}.${taken(s)?` Im Jahr ${s.won} von den ${RACES[s.orig].n} erobert.`:''} ${s.pop} Bewohner, davon ${s.kids||0} Kinder. Nahrung ${s.food|0}, Holz ${s.wood|0}, Stein ${s.stone|0}, ${CRAFT[s.r][0]} ${s.goods|0}. ${s.gold|0} Gold, ${s.trades||0} Verkäufe.${s.sch?` Schule, Bildung ${Math.round((s.edu||0)*100)} %.`:''}${s.wood<20&&s.pop?' Braucht Holz zum Bauen.':''}${s.road?` Baut gerade: ${ROADS[s.road.s]}, ${Math.round(s.road.p.filter(i=>!roadTodo(i,s.road.s)).length/s.road.p.length*100)} % fertig.`:''}${s.port?' Hat einen Hafen.':''} Schiffe im Dorf: ${ships0(s)?fleet(s).map((n,l)=>n?`${n} ${SHIPS[l]}`:'').filter(Boolean).join(', '):'keine'}. Nächstes kostet ${costs(s.port?s.ship||0:0)}.${s.wp?` Waffen: ${s.wp[0]} Schwert, ${s.wp[1]} Bogen, ${s.wp[2]} Magie.`:''}${s.arm?` Rüstung Stufe ${s.arm}.`:''}`}}
  else{const v=vills.get(s.v);t=`${s.nm}, ${RACES[s.r].s}${s.age<ADULT?' (Kind)':''}`;p=s.dead?`Mit ${s.age|0} Jahren verstorben.`:`${s.foe?'Kämpft gerade':s.job&&JOB[s.job]?JOB[s.job][0].toUpperCase()+JOB[s.job].slice(1):'Ruht'}.${s.sick?' Ist krank.':''}${s.boat&&h[id(s.x,s.y)]<SEA?` Fährt mit: ${SHIPS[s.ship||0]}.`:''}${s.job==='trade'&&s.cargo?` Trägt ${Math.round(s.cargo.q)} ${gname(s.cargo.k,s.cargo.r)}.`:''}`;card(s,v)}
  const isU=s.age!=null,isV=s.food!=null&&vills.has(s.id);$('iC').hidden=!isU;$('iS').hidden=!isU||!statsOn;$('iB').hidden=!(isU&&!s.dead||isV);$('iM').hidden=!isU;$('iF').textContent=isV?'Bewohner beobachten':follow?'Nicht mehr folgen':'Verfolgen';$('iF').setAttribute('aria-pressed',follow);$('iM').setAttribute('aria-expanded',statsOn);
  if($('iT').textContent!==t)$('iT').textContent=t;if($('iP').textContent!==p)$('iP').textContent=p}
@@ -1260,12 +1321,12 @@ addEventListener('keydown',e=>{if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey)
  if(d){follow=false;view.x+=d[0];view.y+=d[1];clampV();e.preventDefault()}else if(k===' '&&!b){setSpeed(speed?0:lastSpeed);e.preventDefault()}else if(k==='f'&&sel){setFollow(!follow);info()}else if(k==='g')setTerr(!terrOn);else if(k==='h')econ($('econ').hidden);else if(k==='r')rank($('rank').hidden);else if(k==='+')zoom(1.25);else if(k==='-')zoom(.8);else if(k==='Enter'&&e.target===map)use(view.x,view.y,true);else if(k>='1'&&k<='5')setSpeed(SP[+k])});
 // ---------- Speichern ----------
 const enc=a=>{let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]+35);return s};
-function pack(){return{YT,ages:2,deals,dealN,routes,econ:!$('econ').hidden,rich,W,H,place,rank:!$('rank').hidden,earth,bio:enc(bio),hh:enc(Array.from(h,v=>Math.round(v*1000))),gr:enc(gr),tr:enc(tr),fire:enc(fire),lava:enc(lava),tick,nid,war:Array.from({length:16},(_,i)=>war[i]||0),rel:Array.from({length:16},(_,i)=>+(rel[i]||0).toFixed(1)),warY:Array.from({length:16},(_,i)=>warY[i]||0),snd,log,speed:lastSpeed,view:{...view},auto:$('auto').checked,terr:terrOn,volc,tors,drags,
+function pack(){return{YT,ages:2,deals,dealN,routes,econ:!$('econ').hidden,rich,W,H,place,rank:!$('rank').hidden,earth,bio:enc(bio),hh:enc(Array.from(h,v=>Math.round(v*1000))),gr:enc(gr),tr:enc(tr),fire:enc(fire),lava:enc(lava),rd:enc(rd),tick,nid,war:Array.from({length:16},(_,i)=>war[i]||0),rel:Array.from({length:16},(_,i)=>+(rel[i]||0).toFixed(1)),warY:Array.from({length:16},(_,i)=>warY[i]||0),snd,log,speed:lastSpeed,view:{...view},auto:$('auto').checked,terr:terrOn,volc,tors,drags,
  units:units.map(({foe,tb,...u})=>({...u,x:+u.x.toFixed(2),y:+u.y.toFixed(2),px:+u.x.toFixed(2),py:+u.y.toFixed(2),hp:+u.hp.toFixed(1),age:+u.age.toFixed(2)})),vills:[...vills.values()].map(({farms,site,shop,sch,...v})=>v),blds:blds.filter(b=>!b.dead)}}
 function unpack(d){
  // Ältere Spielstände waren 160 x 110 Felder groß: Sie kommen in die Mitte der größeren Karte.
  sizeWorld(...(d.W>300?[480,331]:[200,138]));const w=d.W||160,q=d.H||110,ox=(W-w)>>1,oy=(H-q)>>1,load=(t,a,fill,f=1)=>{a.fill(fill);if(!t)return;for(let y=0;y<q;y++)for(let x=0;x<w;x++)a[(y+oy)*W+x+ox]=(t.charCodeAt(y*w+x)-35)*f};
- load(d.hh,h,.15,.001);load(d.gr,gr,0);load(d.tr,tr,0);load(d.fire,fire,0);load(d.lava,lava,0);load(d.bio,bio,0);
+ load(d.hh,h,.15,.001);load(d.gr,gr,0);load(d.tr,tr,0);load(d.fire,fire,0);load(d.lava,lava,0);load(d.bio,bio,0);load(d.rd,rd,0);
  earth=!!d.earth;place=d.place||{x:ox,y:oy,s:1};landV++;d.tick=Math.round(d.tick*YT/(d.YT||40));deals=d.deals||[];rel=d.rel||[];warY=d.warY||[];if(d.snd)Object.assign(snd,d.snd);dealN=d.dealN||0;routes=d.routes!==false;$('cR').checked=routes;setRich(!!d.rich);({tick,nid,war,log,volc,tors,drags,units,blds}=d);
  if(d.YT!==YT){for(const u of units)u.joy=u.slow=0,u.at=u.ht=null;for(const v of d.vills)v.tch=0}
  if(!d.ages)for(const u of units)u.life=Math.max(lifeOf(u.r),u.age+5+R()*20); // andere Jahreslänge: alte Zeitmarken verwerfen
