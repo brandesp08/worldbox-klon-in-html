@@ -110,7 +110,11 @@ const RACES=[
  {n:'Dämonen',s:'Dämon',c:'#ff4d5e',hp:150,dmg:18,spd:.09,life:300,birth:.038,pre:['Krag','Asch','Zhur','Vex','Morg','Glut','Raz'],suf:['schlund','thar','rok','grube','zahn']},
  {n:'Zwerge',s:'Zwerg',c:'#7db7ff',hp:140,dmg:14,spd:.068,life:200,birth:.041,pre:['Dur','Grom','Eisen','Stein','Brom','Kupfer','Thol'],suf:['heim','stollen','amboss','grund','tor']}];
 const NAMES=[['Anna','Bero','Clara','Emil','Frida','Jorin','Marta','Otto'],['Aelis','Faen','Ilvar','Syl','Tharen','Yllia'],['Azrak','Bolg','Izzra','Narx','Skarn','Vuul'],['Balka','Dorn','Gunda','Hilgar','Odrik','Runa']];
-const ADULT=16; // Jüngere kämpfen nicht und werden von niemandem angegriffen
+const ADULT=16;
+// Der Name sagt, wer Frau und wer Mann ist, so stimmt es auch in alten Spielständen. Im Krieg kämpfen die Männer.
+const FEM=new Set(['Anna','Clara','Frida','Marta','Aelis','Syl','Yllia','Izzra','Narx','Vuul','Balka','Gunda','Runa']),fem=u=>FEM.has(u.nm),fights=u=>u.age>=ADULT&&!fem(u);
+const OUT=[[[0,2,3],[1]],[[2,3],[0,1]],[[0,2],[1,3]],[[0,2,3],[1]]],look=u=>{const a=OUT[u.r][fem(u)?1:0];return a[(u.id>>1)%a.length]+(u.age<ADULT?6:0)};
+const hid=u=>u.in===1&&u.job==='hide';
 // ---------- Zustand ----------
 let h=new Float32Array(N),gr=new Uint8Array(N),tr=new Uint8Array(N),fire=new Uint8Array(N),lava=new Uint8Array(N),bio=new Uint8Array(N),comp=new Uint16Array(N);
 let B=new Array(N).fill(null);
@@ -947,10 +951,10 @@ function poseOf(o,mv,now,still){let p=pose.get(o);const f=o.left?-1:1;if(!p)pose
 let crowd=0,crowdN=0,crowdT=0;
 function drawUnit(o,x,y,al,now){
  if(now!==crowdT){crowdT=now;crowd=crowdN;crowdN=0}crowdN++;
- const still=calm.matches,sea=h[id(x,y)]<SEA,mv=speed>0&&Math.abs(o.x-o.px)+Math.abs(o.y-o.py)>.002,kid=o.age<ADULT,arm=!kid&&(o.job==='raid'||o.foe),s=(kid?.5+o.age*.028:1)*.95*(has(o,1)||has(o,5)?1.25:1),gi=has(o,5)?2:1,hg=s*1.2,T=still?0:now/1000+o.id*.37,w=wpn(o),wi=wid(o),A=ARMS[wi];
+ const still=calm.matches,sea=h[id(x,y)]<SEA,mv=speed>0&&Math.abs(o.x-o.px)+Math.abs(o.y-o.py)>.002,kid=o.age<ADULT,arm=fights(o)&&(o.job==='raid'||o.foe),s=(kid?.5+o.age*.028:1)*.95*(has(o,1)||has(o,5)?1.25:1),gi=has(o,5)?2:1,hg=s*1.2,T=still?0:now/1000+o.id*.37,w=wpn(o),wi=wid(o),A=ARMS[wi];
  if(sel===o){g.strokeStyle='#fff';g.lineWidth=.1;g.beginPath();g.ellipse(x,y,.6*gi,.3*gi,0,0,7);g.stroke()}
  const jig=!mv&&(o.joy>tick&&!o.foe||kid&&o.job==='play'),ps=poseOf(o,mv,now,still),m=ps.m,walk=(m>.02||o.carry)&&!still&&!jig&&!(sea&&o.boat);
- const im=fig(o.r,kid?6+o.id%4:arm?5:o.job==='trade'?4:o.id%4,walk?1:0,o.id>>2&3,gi>1&&view.z*dpr>40?2:view.z*dpr*gi>46?1:0);
+ const im=fig(o.r,arm?5:!kid&&o.job==='trade'&&!(o.r===3&&fem(o))?4:look(o),walk?1:0,o.id>>2&3,gi>1&&view.z*dpr>40?2:view.z*dpr*gi>46?1:0);
  g.save();g.translate(x,y);if(!(sea&&o.boat))g.scale(gi,gi);
  if(sea&&o.boat){const L=o.ship||0,W2=[1.5,1.7,2.2,2.8][L];
   if(mv&&!still){g.strokeStyle='#e6fff8';g.lineWidth=.06;const b=o.left?1:-1;for(let k=0;k<3;k++){const p=(T*.7+k/3)%1;g.globalAlpha=(1-p)*.6;g.beginPath();g.moveTo(b*(W2*.35+p*1.3),-.1-p*.25);g.quadraticCurveTo(b*(W2*.4+p*1.5),.05,b*(W2*.35+p*1.3),.2+p*.3);g.stroke()}g.globalAlpha=1}
@@ -959,7 +963,7 @@ function drawUnit(o,x,y,al,now){
  const atk=o.at!=null?(tick-o.at+al)/(w===2?13:Math.min(9,A.c)):9,hit=o.ht!=null?(tick-o.ht+al)/4:9,joy=o.joy>tick&&!mv&&!o.foe,work=!mv&&o.w>0&&Math.abs(o.x-o.tx)+Math.abs(o.y-o.ty)<.6&&WORK[o.job],play=kid&&o.job==='play'&&!mv;
  let dy=0,rot=0,sx=1,sy=1;
  // Der Schritt folgt dem gelaufenen Weg, damit die Füße nicht rutschen. Im Zeitraffer werden die Schritte länger statt hektisch.
- const G=GAIT[o.r],run=arm&&o.job==='raid'||has(o,2)&&!kid,un=s/40*.905,vx=o.x-o.px,vy=o.y-o.py,vd=Math.hypot(vx,vy),side=vd>.002?Math.max(.35,Math.abs(vx)/vd):1,kk=5*G[0]*(run?1.300:1),ph=walk?((o.wk||0)-vd*(1-al))/(kk*un*gi*4*Math.max(1,speed/2))*6.283+o.id:0,bob=walk?(Math.abs(Math.cos(ph))*(run?3:kid?2.600:1.900)*G[2])*m:0,fine=view.z*dpr*gi>44&&crowd<130,fit=()=>{g.translate(0,-hg+.1+46.500*s/40);g.scale(un,un);g.translate(-20,-46.500)};
+ const G=GAIT[o.r],run=arm&&o.job==='raid'||has(o,2)&&!kid||o.job==='hide',un=s/40*.905,vx=o.x-o.px,vy=o.y-o.py,vd=Math.hypot(vx,vy),side=vd>.002?Math.max(.35,Math.abs(vx)/vd):1,kk=5*G[0]*(run?1.300:1),ph=walk?((o.wk||0)-vd*(1-al))/(kk*un*gi*4*Math.max(1,speed/2))*6.283+o.id:0,bob=walk?(Math.abs(Math.cos(ph))*(run?3:kid?2.600:1.900)*G[2])*m:0,fine=view.z*dpr*gi>44&&crowd<130,fit=()=>{g.translate(0,-hg+.1+46.500*s/40);g.scale(un,un);g.translate(-20,-46.500)};
  if(walk){
   // Fußspuren im Sand und im Schnee
   if(fine&&mv&&!o.boat&&vd>.002&&(h[id(x,y)]>.84||bio[id(x,y)]===1)&&!(rd[id(x,y)]&3)){const L=kk*un*2*Math.max(1,speed/2),e=((o.wk||0)-vd*(1-al))/gi/L,b=(o.wk||0)/gi/L;for(let k=1;k<6;k++){const t=(e-Math.floor(e)+k-.5)*L;if(t>b*L)break;const u=(Math.floor(e)-k&1?1:-1)*.07;g.globalAlpha=.34*(1-k/6);el(g,'#3a2a3a',(-vx*t-vy*u)/vd*(ps.f<0?-1:1),(-vy*t+vx*u)/vd-.01,.055,.035)}g.globalAlpha=1}
@@ -1152,7 +1156,7 @@ function hurtB(b,d,r=-1){if(b.dead)return;b.hp-=d;if(b.hp>0)return;const v=vills
  if(b.t===0&&v){if(r>=0&&r!==v.r){feel(v.r,r,-10);sfx('crash',v.x,v.y);v.orig??=v.r;v.won=year();say(`${RACES[r].n} erobern ${v.nm} von den ${RACES[v.r].n}.`);const old=v.id;for(const u of units)if(u.v===old){u.v=0;u.job=''}v.r=r;v.food=Math.max(v.food,20);b.hp=b.mx*.7;for(const c of blds)if(c.v===old)c.r=r;for(const u of units)if(u.job==='raid'&&u.tv===old&&u.r===r){u.v=old;u.job='';u.tv=0;u.boat=0}return}
   say(`${v.nm} ist untergegangen.`);vills.delete(v.id);for(const u of units)if(u.v===v.id)u.v=0;for(const c of blds)if(c.v===v.id&&c!==b&&!c.dead)killB(c)}
  killB(b)}
-function hurt(u,d,by){if(by&&u.boat&&u.ship&&h[id(u.x,u.y)]<SEA)d*=1-.15*u.ship;if(by||d>=5)u.ht=tick;u.hp-=d;if(u.hp<=0&&!u.dead){u.dead=1;if(sel===u){if(follow){setFollow(false);toast(`${u.nm} ist gestorben.`)}}if(by&&u.job==='trade'&&(u.cargo||u.purse)){const w=vills.get(by.v);if(w){const g=u.purse||0;unload(u,w);feel(u.r,by.r,-4);deal(`Überfall! ${w.nm} raubt einen Händler aus${g>=1?` und erbeutet ${Math.round(g)} Gold`:''}.`)}}if(by&&by.kills!=null){by.kills++;if(by.kills===1)life(by,'erster Sieg im Kampf');if(by.kills===10)say(`${by.nm} (${RACES[by.r].s}) wird zur Legende: 10 Siege.`)}if(fx.length<150)fx.push({k:'soul',x:u.x,y:u.y,t:0,m:20,c:RACES[u.r].c,r:u.r,v:u.id>>2&3,o:u.age<ADULT?6+u.id%4:by?5:u.id%4,l:u.left,s:(u.age<ADULT?.5+u.age*.028:1)*big_(u)})}}
+function hurt(u,d,by){if(by&&u.boat&&u.ship&&h[id(u.x,u.y)]<SEA)d*=1-.15*u.ship;if(by||d>=5)u.ht=tick;u.hp-=d;if(u.hp<=0&&!u.dead){u.dead=1;if(sel===u){if(follow){setFollow(false);toast(`${u.nm} ist gestorben.`)}}if(by&&u.job==='trade'&&(u.cargo||u.purse)){const w=vills.get(by.v);if(w){const g=u.purse||0;unload(u,w);feel(u.r,by.r,-4);deal(`Überfall! ${w.nm} raubt einen Händler aus${g>=1?` und erbeutet ${Math.round(g)} Gold`:''}.`)}}if(by&&by.kills!=null){by.kills++;if(by.kills===1)life(by,'erster Sieg im Kampf');if(by.kills===10)say(`${by.nm} (${RACES[by.r].s}) wird zur Legende: 10 Siege.`)}if(fx.length<150)fx.push({k:'soul',x:u.x,y:u.y,t:0,m:20,c:RACES[u.r].c,r:u.r,v:u.id>>2&3,o:by&&fights(u)?5:look(u),l:u.left,s:(u.age<ADULT?.5+u.age*.028:1)*big_(u)})}}
 let grid=[],GW=W>>3,GH=(H>>3)+1;
 function regrid(){for(let i=0;i<GW*GH;i++)grid[i]?grid[i].length=0:grid[i]=[];for(const u of units)grid[(u.y>>3)*GW+(u.x>>3)].push(u)}
 function around(x,y,d,f){const a=Math.max(0,x-d>>3),b=Math.min(GW-1,x+d>>3),c=Math.max(0,y-d>>3),e=Math.min(GH-1,y+d>>3);for(let j=c;j<=e;j++)for(let i=a;i<=b;i++)for(const u of grid[j*GW+i]){if(u.dead)continue;const q=Math.hypot(u.x-x,u.y-y);if(q<=d)f(u,q)}}
@@ -1193,7 +1197,7 @@ function travel(u,x,y){if(u.sh)return move(u,x,y);const g=id(x,y);if(u.wg!==g){u
 // Lauftempo an Land und Fahrt auf See, als Anteil des Grundtempos. Zeitlimits (u.go) laufen passend langsamer.
 const WALK=.55,SAIL=.5;
 function move(u,x,y){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(d<.12)return true;const i=id(u.x,u.y);
- let s=RACES[u.r].spd*(h[i]<SEA?SAIL*SHIPV[u.boat?u.ship||0:0]:WALK*(h[i]>.84?.35:h[i]>.76?.48:h[i]>.66?.65:1)*[1,1.15,1.35,1.6][rd[i]&3])*(has(u,2)?1.45:1)*(has(u,5)?1.15:1)*(u.age<ADULT?.85:u.job==='trade'?1.8:1)*(u.slow>tick?.55:1);s=Math.min(s,d);let a=Math.atan2(dy,dx);
+ let s=RACES[u.r].spd*(h[i]<SEA?SAIL*SHIPV[u.boat?u.ship||0:0]:WALK*(h[i]>.84?.35:h[i]>.76?.48:h[i]>.66?.65:1)*[1,1.15,1.35,1.6][rd[i]&3])*(has(u,2)?1.45:1)*(has(u,5)?1.15:1)*(u.age<ADULT?.85:u.job==='trade'?1.8:1)*(u.slow>tick?.55:1)*(u.job==='hide'?1.7:1);s=Math.min(s,d);let a=Math.atan2(dy,dx);
  for(const o of [0,.7,1.4,2.1]){const A=a+o*u.side,X=u.x+Math.cos(A)*s,Y=u.y+Math.sin(A)*s;if(pass(u,X,Y)){if(Math.abs(X-u.x)>.01)u.left=X<u.x?1:0;u.x=X;u.y=Y;u.wk=(u.wk||0)+s;return d<.3}}
  u.side=-u.side;return false}
 function spot(u,v,d,f){const c=comp[id(u.x,u.y)];for(let k=0;k<30;k++){const x=v.x+ri(d*2+1)-d,y=v.y+ri(d*2+1)-d;if(inb(x,y)&&comp[id(x,y)]===c&&gr[id(x,y)]!==2&&f(id(x,y)))return[x,y]}return null}
@@ -1245,16 +1249,25 @@ const SHOT=['sword','arrow','magic','sword','heavy','thud','sword','heavy','heav
  FLY={1:['arrow',6],2:['orb',9],9:['lash',6],10:['bolt',4],11:['axe',7],12:['bomb',13],13:['moon',10],14:['gun',9]};
 function shot(u,X,Y){const w=wid(u);u.at=tick;u.cd=ARMS[w].c;u.left=X<u.x?1:0;sfx(SHOT[w],u.x,u.y);if(FLY[w]&&near1(u.x,u.y))fx.push({k:FLY[w][0],r:u.r,x:u.x,y:u.y-.3,X,Y,t:0,m:FLY[w][1]});return w}
 // Trifft weitere Gegner rund um eine Stelle
-function splash(u,f,d,z,n=9){const L=[];around(f.x,f.y,z,o=>{if(o!==f&&!o.dead&&o.age>=ADULT&&isWar(u.r,o.r)&&L.length<n)L.push(o)});for(const o of L)hurt(o,d,u);return L}
+function splash(u,f,d,z,n=9){const L=[];around(f.x,f.y,z,o=>{if(o!==f&&!o.dead&&fights(o)&&isWar(u.r,o.r)&&L.length<n)L.push(o)});for(const o of L)hurt(o,d,u);return L}
 function strike(u,f){const q=RACES[u.r],w=shot(u,f.x,f.y),A=ARMS[w];let d=q.dmg*(.7+R()*.6)*(1+.12*(vills.get(u.v)?.arm||0))*(1+.15*(u.edu||0))*(has(u,3)?1.3:1)*(has(u,5)?1.6:1);const clash=(x,y)=>{if(near1(u.x,u.y))fx.push({k:'clash',x,y,t:0,m:5})};if(w!==7&&has(f,4)&&R()<.25)return clash(f.x,f.y-.6);
  if(wpn(u)===0){d*=A.m;if(w!==7&&A.d<2&&ARMS[wid(f)].s&&f.foe&&R()<.18){d*=.35;clash((u.x+f.x)/2,(u.y+f.y)/2-.5)}
   if(has(u,5)){splash(u,f,d*.4,1.4,2);if(near1(u.x,u.y))fx.push({k:'puff',x:f.x,y:f.y,t:0,m:9})}
   if(w===5)f.cd=Math.min(24,f.cd+5);if(w===6&&R()<.22)d*=2;if(w===8)splash(u,f,d*.45,1.2,2);if(w===9&&f.r!==2)f.burn=tick+20;return hurt(f,d,u)}
  if(wpn(u)===1){d*=A.m;if(w===12){splash(u,f,d*.6,1.4);if(R()<.05)ignite(id(f.x,f.y))}if(w===13)splash(u,f,d*.6,1.8,1);if(w===14)splash(u,f,d*.4,1.1,2);return hurt(f,d,u)}
  if(w===15){d*=A.m;const L=splash(u,f,d*.55,2.6,2);if(near1(u.x,u.y))fx.push({k:'zap',r:u.r,p:[u.x,u.y-.6,f.x,f.y-.5,...L.flatMap(o=>[o.x,o.y-.5])],x:f.x,y:f.y,t:0,m:6});return hurt(f,d,u)}
- hurt(f,d*1.35,u);around(f.x,f.y,1.3,o=>{if(o!==f&&o.age>=ADULT&&isWar(u.r,o.r))hurt(o,d*.55,u)});
+ hurt(f,d*1.35,u);around(f.x,f.y,1.3,o=>{if(o!==f&&fights(o)&&isWar(u.r,o.r))hurt(o,d*.55,u)});
  if(u.r===0)f.slow=tick+45;if(u.r===2&&R()<.12)ignite(id(f.x,f.y));if(u.r===3)f.cd=Math.min(24,f.cd+7);
  if(u.r===1){let b=null,m=.85;around(u.x,u.y,4.5,o=>{const z=o.hp/mhp(o);if(o.r===u.r&&z<m){m=z;b=o}});if(b){b.hp=Math.min(mhp(b),b.hp+20);if(near1(b.x,b.y))fx.push({k:'heal',x:b.x,y:b.y,t:0,m:14})}}}
+// ---------- Alarm im Dorf ----------
+// Nähern sich Angreifer, läutet die Glocke. Frauen und Kinder laufen in Haus, Schule oder Rathaus und bleiben dort, bis es ruhig ist.
+function alarm(v){if((v.alarm||0)<=tick){sfx('bell',v.x,v.y);if((v.rang||-9999)<tick-600){v.rang=tick;say(`Alarm in ${v.nm}! Frauen und Kinder verstecken sich in den Häusern.`)}}v.alarm=tick+90}
+function refuge(u,v){let best=null,m=1e9;for(const b of blds){if(b.v!==v.id||b.dead||b.p<1||b.t!==0&&b.t!==1&&b.t!==7)continue;const d=Math.hypot(b.x+.5-u.x,b.y+1-u.y)+R()*4;if(d<m){m=d;best=b}}
+ if(!best)return false;u.job='hide';u.in=0;u.w=0;u.foe=null;u.wg=-1;u.hc=id(best.x,best.y);u.go=500;u.hid=tick+100+u.id%40;return true}
+function shelter(u){const v=vills.get(u.v),b=B[u.hc];if(!v){u.job='';u.in=0;return}
+ if(!b||b.dead||b.v!==v.id){u.in=0;if(!refuge(u,v))u.job='';return} // Haus zerstört: raus und ins nächste
+ if((v.alarm||0)>tick)u.hid=tick+20+u.id%50;if(u.hid<tick||!u.in&&(u.go-=.5)<=0){u.in=0;u.job='';return}
+ if(!u.in&&(move(u,b.x+.5,b.y+1.02)||Math.hypot(b.x+.5-u.x,b.y+1.02-u.y)<.4)){u.in=1;u.px=u.x;u.py=u.y}}
 function live(u){
  const q=RACES[u.r],i=id(u.x,u.y);u.px=u.x;u.py=u.y;u.age+=1/YT;
  if(u.age>u.life)return hurt(u,1e4);
@@ -1263,12 +1276,14 @@ function live(u){
  if(h[i]<SEA&&!u.boat)hurt(u,1.2);
  if(u.sick){hurt(u,.11);u.sick--;if((tick+u.id)%20===0)around(u.x,u.y,1.6,o=>{if(!o.sick&&o.imm!==1&&R()<.13)o.sick=500});if(!u.sick)u.imm=1}else if(u.hp<mhp(u))u.hp+=.04;
  if(u.dead)return;if(u.cd>0)u.cd--;
- if((tick+u.id)%6===0){u.foe=null;if(u.age<ADULT){const v=vills.get(u.v);if(v&&u.job!=='hide'){let e=false;around(u.x,u.y,5,o=>{if(o.age>=ADULT&&isWar(u.r,o.r))e=true});if(e)task(u,'hide',[v.x,v.y],40)}}else{let bd=u.job==='raid'?6:u.job==='trade'?1.5:u.boat?3:5.5;around(u.x,u.y,bd,(o,d)=>{if(d<bd&&o.age>=ADULT&&isWar(u.r,o.r)){bd=d;u.foe=o}})}}
+ if(u.job==='hide')return shelter(u);
+ if((tick+u.id)%6===0){u.foe=null;if(!fights(u)){const v=vills.get(u.v);if(v&&u.job!=='settle'&&!u.boat&&Math.hypot(u.x-v.x,u.y-v.y)<25){let e=(v.alarm||0)>tick;if(!e)around(u.x,u.y,5.5,o=>{if(fights(o)&&(o.job==='raid'||o.foe)&&isWar(u.r,o.r))e=true});if(e&&refuge(u,v))return}if(u.job==='raid')u.job=''}else{let bd=u.job==='raid'?6:u.job==='trade'?1.5:u.boat?3:5.5;around(u.x,u.y,bd,(o,d)=>{if(d<bd&&fights(o)&&isWar(u.r,o.r)){bd=d;u.foe=o}})}}
  const f=u.foe;
  if(f&&!f.dead){const d=Math.hypot(f.x-u.x,f.y-u.y);if(d<=ARMS[wid(u)].d){if(!u.cd)strike(u,f)}else move(u,f.x,f.y);return}
  if(!u.job)return think(u);
  if(u.job==='raid'){const v=vills.get(u.tv);if(!v||!isWar(u.r,v.r)){u.job='home';const e=vills.get(u.v);if(e){u.tx=e.x+.5;u.ty=e.y+.5}u.go=900;return}
   if((u.go-=.5)<=0){u.job='';return}
+  if((tick+u.id)%10===0&&Math.hypot(v.x-u.x,v.y-u.y)<15)alarm(v);
   if((tick+u.id)%10===0||!u.tb||u.tb.dead){u.tb=null;let bd=7;for(const b of blds)if(b.v===v.id&&!b.dead){const d=Math.hypot(b.x+.5-u.x,b.y+.5-u.y);if(d<bd){bd=d;u.tb=b}}}
   const b=u.tb;if(b){if(Math.hypot(b.x+.5-u.x,b.y+.5-u.y)<=ARMS[wid(u)].d+.2){if(!u.cd){const w=shot(u,b.x+.5,b.y+.5);hurtB(b,q.dmg*ARMS[w].b,u.r);if((u.r===2&&wpn(u)===2||w===9||w===12)&&R()<.12)ignite(id(b.x,b.y))}}else move(u,b.x+.5,b.y+.5)}else move(u,v.x+.5,v.y+.5);return}
  if(u.job==='trade')return trade(u);
@@ -1280,21 +1295,21 @@ function coast(v){const c=comp[id(v.x,v.y)];for(let k=0;k<70;k++){const x=v.x+ri
 function village(v){
  let homes=0,farms=[],tow=0,mk=null,shop=null,port=null,school=null,open=null,reno=null;const mine=[];for(const b of blds)if(b.v===v.id&&!b.dead){if(b.p<1){open=b;continue}if(b.t===0)homes+=7;if(b.t===1){homes+=BETTEN[b.l||0]}if(b.up!=null)reno=b;if(b.t===2)farms.push(b);if(b.t===3)tow++;if(b.t===4)mk=b;if(b.t===5)shop=b;if(b.t===6)port=b;if(b.t===7)school=b;if(b.hp<b.mx)b.hp=Math.min(b.mx,b.hp+3)}
  v.farms=farms.length?farms:null;v.site=open;v.reno=reno;let nh=0;for(const b of blds)if(b.v===v.id&&b.t===1&&b.p>=1&&!b.dead)nh++;v.shop=shop;v.sch=school;v.port=!!port;v.size=nh+farms.length*.5+tow;let kids=0;for(const u of units)if(u.v===v.id&&!u.dead){mine.push(u);if(u.age<ADULT)kids++}
- v.pop=mine.length;v.kids=kids;v.edu=mine.length?mine.reduce((q,u)=>q+(u.edu||0),0)/mine.length:0;v.gia=0;for(const u of mine)if(has(u,5))v.gia++;v.wp=ARMS.map(()=>0);for(const u of mine)if(u.age>=ADULT)v.wp[wid(u)]++;if(!v.pop){v.empty=(v.empty||0)+1;if(v.empty>8){const c=blds.find(b=>b.v===v.id&&b.t===0&&!b.dead);if(c){say(`${v.nm} liegt verlassen.`);vills.delete(v.id);for(const b of blds)if(b.v===v.id&&!b.dead)killB(b)}}return}v.empty=0;
+ v.pop=mine.length;v.kids=kids;v.edu=mine.length?mine.reduce((q,u)=>q+(u.edu||0),0)/mine.length:0;v.gia=0;for(const u of mine)if(has(u,5))v.gia++;v.wp=ARMS.map(()=>0);for(const u of mine)if(fights(u))v.wp[wid(u)]++;if(!v.pop){v.empty=(v.empty||0)+1;if(v.empty>8){const c=blds.find(b=>b.v===v.id&&b.t===0&&!b.dead);if(c){say(`${v.nm} liegt verlassen.`);vills.delete(v.id);for(const b of blds)if(b.v===v.id&&!b.dead)killB(b)}}return}v.empty=0;
  v.food-=(v.pop+2*(v.gia||0))*1.4;if(v.food<0){v.food=0;for(const u of mine)if(R()<.4)hurt(u,14)}
  v.food=Math.min(v.food,v.pop*12+60);
  const q=RACES[v.r],ad=mine.filter(u=>u.age>=16);
- if(v.pop<homes&&v.food>v.pop*1.2&&ad.length>1){const ex=ad.length*q.birth*MT/YT*(v.pop<16?1.7:1)*(v.glad?1.12:1)*cl(1.3-count[v.r]/(huge()?560:380),0,1);let n=ex|0;if(R()<ex-n)n++;if(n&&near1(v.x,v.y))fx.push({k:'heart',x:v.x+.5,y:v.y-.6,t:0,m:22});while(n--){const k=spawn(v.r,v.x+.5+R()-.5,v.y+.8,0,v.id),a=pick(ad),b=pick(ad);k.pa=a===b?[a.nm]:[a.nm,b.nm];life(k,`geboren in ${v.nm}`);gift(k,a,b);for(const e of new Set([a,b])){bump(e,'kid');if(e.st.kid<3)life(e,`Kind ${k.nm} geboren`)}}}
+ if(v.pop<homes&&v.food>v.pop*1.2&&ad.length>1){const ex=ad.length*q.birth*MT/YT*(v.pop<16?1.7:1)*(v.glad?1.12:1)*cl(1.3-count[v.r]/(huge()?560:380),0,1);let n=ex|0;if(R()<ex-n)n++;if(n&&near1(v.x,v.y))fx.push({k:'heart',x:v.x+.5,y:v.y-.6,t:0,m:22});while(n--){const k=spawn(v.r,v.x+.5+R()-.5,v.y+.8,0,v.id),mo=ad.filter(fem),fa=ad.filter(fights),a=pick(mo.length?mo:ad),b=pick(fa.length?fa:ad);k.pa=a===b?[a.nm]:[a.nm,b.nm];life(k,`geboren in ${v.nm}`);gift(k,a,b);for(const e of new Set([a,b])){bump(e,'kid');if(e.st.kid<3)life(e,`Kind ${k.nm} geboren`)}}}
  const tense=[0,1,2,3].some(r=>isWar(v.r,r));
  if(!open){let t=-1;if(v.pop>homes-4&&nh<13&&v.wood>=20)t=1;else if(farms.reduce((a,b)=>a+FELD[b.l||0],0)<v.pop/7&&v.wood>=5)t=2;else if(!mk&&nh>=2&&v.wood>=18)t=4;else if(!shop&&nh>=3&&v.wood>=16)t=5;else if(!school&&nh>=3&&kids>=3&&v.wood>=20)t=7;else if(!port&&nh>=2&&v.wood>=14&&R()<.7&&(t=coast(v))){v.site=addB(t[0],t[1],6,v.r,v.id);v.wood-=14;t=-1}else if((t=-1,tow<nh/(tense?4:7)&&v.stone>=10))t=3;
   if(t>0){const d=2+Math.sqrt(nh+farms.length+tow)*1.25|0,c=comp[id(v.x,v.y)];for(let k=0;k<25;k++){const x=v.x+ri(d*2+1)-d,y=v.y+ri(d*2+1)-d;if(inb(x,y)&&canBuild(id(x,y))&&comp[id(x,y)]===c&&!(inb(x,y-1)&&B[id(x,y-1)])&&!(inb(x,y+1)&&B[id(x,y+1)])){v.site=addB(x,y,t,v.r,v.id);if(t===3)v.stone-=10;else v.wood-=[0,20,5,0,16,14,0,18][t];break}}}}
  if(v.r===2)for(let k=0;k<3;k++){const x=v.x+ri(13)-6,y=v.y+ri(13)-6;if(inb(x,y)&&h[id(x,y)]>.43&&gr[id(x,y)]!==2&&Math.hypot(x-v.x,y-v.y)<6.5&&gr[id(x,y)]!==3){gr[id(x,y)]=3;mark(id(x,y))}}
  let own=0;for(const o of vills.values())if(o.r===v.r)own++;
- const free=ad.filter(u=>u.job!=='raid'&&u.job!=='settle'&&u.job!=='trade');
+ const free=ad.filter(u=>u.job!=='raid'&&u.job!=='settle'&&u.job!=='trade'&&u.job!=='hide'),men=free.filter(fights);
  planRoad(v);economy(v,mine,free,mk,tense);
  if(v.pop>20&&own<(huge()?22:12)&&free.length>10&&R()<.06){for(let k=0;k<60;k++){const x=v.x+ri(91)-45,y=v.y+ri(91)-45;if(!inb(x,y)||!canBuild(id(x,y))||nearV(x,y,0,11,()=>true))continue;if(k<40&&like(v.r,x,y,4)<.25)continue;const sea=overSea(v.x,v.y,x,y);if(sea&&ships0(v)<4)continue;
    for(const u of free.filter(u=>u.job!=='trade').slice(0,6)){if(!board(u,v,sea))break;u.v=0;task(u,'settle',[x,y],0);u.go=1800}v.pop-=6;return}}
- if(free.length>=15&&R()<.07){const e=nearV(v.x,v.y,0,75,o=>isWar(v.r,o.r));if(e){const sea=overSea(v.x,v.y,e.x,e.y),n=Math.min(free.length*.6|0,sea?ships0(v):99);if(n<5)return;for(const u of free.filter(u=>u.job!=='trade').slice(0,n)){if(!board(u,v,sea))break;u.job='raid';u.tv=e.id;u.go=1700}feel(v.r,e.r,-2);say(`${v.nm} schickt ${n} Krieger gegen ${e.nm}.`)}}}
+ if(men.length>=8&&(v.alarm||0)<tick&&R()<.07){const e=nearV(v.x,v.y,0,75,o=>isWar(v.r,o.r));if(e){const sea=overSea(v.x,v.y,e.x,e.y),n=Math.min(men.length*.75|0,sea?ships0(v):99);if(n<5)return;for(const u of men.filter(u=>u.job!=='trade').slice(0,n)){if(!board(u,v,sea))break;u.job='raid';u.tv=e.id;u.go=1700}feel(v.r,e.r,-2);say(`${v.nm} schickt ${n} Krieger gegen ${e.nm}.`)}}}
 // ---------- Naturgewalten ----------
 function ignite(i){if(fire[i]||h[i]<SEA||gr[i]===2)return;fire[i]=30+ri(30);fires.add(i)}
 function setH(i,v){landV++;h[i]=cl(v,.05,.99);compDirty=true;mark(i);if(h[i]<SEA){tr[i]=0;fire[i]=0;fires.delete(i);gr[i]=0;lavas.delete(i);if(B[i])hurtB(B[i],1e5)}}
@@ -1322,7 +1337,7 @@ function step(){
  tick++;if(compDirty&&tick%20===0)components();
  regrid();for(const u of units)if(!u.dead)live(u);
  nature();
- if(tick%8===0)for(const b of blds)if(b.t===3&&b.p>=1&&!b.dead){const l=b.l||0,D=TREICH[l],Y0=b.y-[.4,1,2][l],shot=(X,Y)=>fx.push({k:l===2?'orb':'arrow',r:b.r,x:b.x+.5,y:Y0,X,Y,t:0,m:l===2?9:6});let best=null,bd=D;around(b.x+.5,b.y+.5,D,(o,d)=>{if(d<bd&&o.age>=ADULT&&isWar(b.r,o.r)){bd=d;best=o}});if(best){hurt(best,TDMG[l]);shot(best.x,best.y)}else for(const d of drags)if(Math.hypot(d.x-b.x,d.y-b.y)<D){d.hp-=TDMG[l]+1;shot(d.x,d.y)}}
+ if(tick%8===0)for(const b of blds)if(b.t===3&&b.p>=1&&!b.dead){const l=b.l||0,D=TREICH[l],Y0=b.y-[.4,1,2][l],shot=(X,Y)=>fx.push({k:l===2?'orb':'arrow',r:b.r,x:b.x+.5,y:Y0,X,Y,t:0,m:l===2?9:6});let best=null,bd=D;around(b.x+.5,b.y+.5,D,(o,d)=>{if(d<bd&&fights(o)&&isWar(b.r,o.r)){bd=d;best=o}});if(best){hurt(best,TDMG[l]);shot(best.x,best.y)}else for(const d of drags)if(Math.hypot(d.x-b.x,d.y-b.y)<D){d.hp-=TDMG[l]+1;shot(d.x,d.y)}}
  units=units.filter(u=>!u.dead);if(tick%5===0)blds=blds.filter(b=>!b.dead);
  for(const v of [...vills.values()])if((tick+v.id*7)%MT===0)village(v);
  if(tick%MT===0){const c=[0,0,0,0];for(const u of units)c[u.r]++;for(let r=0;r<4;r++)if(!c[r]&&count[r])say(`Die ${RACES[r].n} sind ausgestorben.`);count=c;
@@ -1445,7 +1460,7 @@ function draw(al,now){bNew=0;
  if(routes){g.lineWidth=Math.max(.07,1.5/z);g.setLineDash([Math.max(.3,5/z),Math.max(.35,6/z)]);for(const u of units){if(u.job!=='trade')continue;const a=vills.get(u.v),b=vills.get(u.tv);if(!a||!b)continue;g.strokeStyle='#ffe9a8b0';g.beginPath();g.moveTo(a.x+.5,a.y+.9);g.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2-Math.abs(a.x-b.x)*.12,b.x+.5,b.y+.9);g.stroke()}g.setLineDash([])}
  // Karte der Dinge, nach Tiefe sortiert
  const L=[];for(const b of blds)if(!b.dead&&vis(b.x,b.y))L.push([b.t===2?b.y+[-.6,-.05,.8][b.l||0]:b.y+.8,b,0]);
- for(const u of units){const x=u.px+(u.x-u.px)*al,y=u.py+(u.y-u.py)*al;if(vis(x,y))L.push([y,u,1,x])}
+ for(const u of units){const x=u.px+(u.x-u.px)*al,y=u.py+(u.y-u.py)*al;if(vis(x,y)&&!hid(u))L.push([y,u,1,x])}
  // Bäume in der Nähe: hinter ihnen verschwinden Figuren und Häuser
  let chop=null,big=0;if(z>=NEAR){const w=TW*z*dpr;big=w>130?2:w>58?1:0;chop=new Set();for(const u of units)if(u.job==='wood'&&u.w>0&&Math.abs(u.x-u.tx)+Math.abs(u.y-u.ty)<.6)chop.add(id(u.tx,u.ty));
   for(let y=Math.max(0,y0|0);y<Math.min(H,y1+2);y++)for(let x=Math.max(0,(x0|0)-1);x<Math.min(W,x1+1);x++){const j=y*W+x;if(tr[j])L.push([y+.86+nz[j*5&4095]*.26,j,2])}}
@@ -1468,6 +1483,10 @@ function draw(al,now){bNew=0;
  g.setTransform(dpr,0,0,dpr,0,0);g.textAlign='center';g.font='700 14px "Alegreya Sans",sans-serif';g.lineJoin='round';
  if(earth&&z<13){g.font=`600 ${cl(z*2.6*(huge()?1.6:1),13,30)}px "Grenze Gotisch",Georgia,serif`;g.lineWidth=3;g.strokeStyle='#331a35b0';g.fillStyle='#fff';for(const [t,l,a] of PLACES){const q=geo(l,a),X=q[0]*z+ox,Y=(t==='Antarktis'?106.5*place.s+place.y:q[1])*z+oy;g.strokeText(t,X,Y);g.fillText(t,X,Y)}g.font='700 14px "Alegreya Sans",sans-serif'}
  if(z>7)for(const v of vills.values()){if(!vis(v.x,v.y))continue;const X=(v.x+.5)*z+ox,Y=(v.y+1.35)*z+oy+12,s=`${v.nm} ${v.pop}`;g.lineWidth=4;g.strokeStyle='#331a35';g.strokeText(s,X,Y);g.fillStyle=RACES[v.r].c;g.fillText(s,X,Y)}
+ // Alarm: Glockenwellen am Rathaus, Schild mit Zahl an jedem Haus, in dem sich jemand versteckt
+ if(z>=9){const n=new Map();for(const u of units)if(hid(u)&&!u.dead)n.set(u.hc,(n.get(u.hc)||0)+1);
+  for(const v of vills.values())if((v.alarm||0)>tick&&vis(v.x,v.y)){const X=(v.x+.5)*z+ox,Y=(v.y-1)*z+oy;g.strokeStyle='#ffd23f';g.lineWidth=2.500;for(let k=0;k<2;k++){const p=calm.matches?.5+k*.3:(now/900+k*.5)%1;g.globalAlpha=1-p;for(const q of [0,Math.PI]){g.beginPath();g.arc(X,Y,(.6+p*1.1)*z,q-.6,q+.6);g.stroke()}}g.globalAlpha=1}
+  for(const [i,c] of n){const x=i%W,y=i/W|0;if(!vis(x,y))continue;const X=(x+.5)*z+ox,Y=(y+.15)*z+oy,w=c>9?42:35;rr(g,'#331a35',X-w/2-1.500,Y-11.500,w+3,23,8);rr(g,'#ff6b4a',X-w/2,Y-10,w,20,7);el(g,'#fff',X-w/2+10,Y-3.500,3.300);g.beginPath();g.arc(X-w/2+10,Y+6,5.300,Math.PI,0);g.fill();g.textAlign='left';g.fillText(c,X-w/2+18,Y+5);g.textAlign='center'}}
  if(sel&&sel.age!=null&&!sel.dead&&z>=9){const X=(sel.px+(sel.x-sel.px)*al)*z+ox,Y=(sel.py+(sel.y-sel.py)*al-(sel.age<ADULT?1.45:1.45*(has(sel,5)?2.1:1)))*z+oy;g.lineWidth=4;g.strokeStyle='#331a35';g.strokeText(sel.nm,X,Y);g.fillStyle='#fff';g.fillText(sel.nm,X,Y)}
  if(cur&&tool!=='look'){const [a,b]=cur;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(a*z+ox,b*z+oy,Math.max(6,(BR[brush]+.3)*z),0,7);g.stroke()}}
 function drawFx(f,al){const p=cl((f.t+(speed?al:0))/f.m,0,1),q=1-p;g.globalAlpha=1;
@@ -1502,7 +1521,7 @@ function drawFx(f,al){const p=cl((f.t+(speed?al:0))/f.m,0,1),q=1-p;g.globalAlpha
 // ---------- Oberfläche ----------
 let toastT=0;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 let selB=null; // das angetippte Gebäude
-function inspect(x,y){let b=null,bd=cl(16/view.z,1.1,3);around(x,y+.4,bd+.5,(u,d)=>{if(d<bd){bd=d;b=u}});if(!b||bd>.6)around(x,y+1.3,1.7,u=>{if(has(u,5)&&Math.abs(u.x-x)<.8&&u.y>y-.2)b=u});if(!b){const B2=[[0,0],[0,1],[1,0],[-1,0]].map(d=>inb(x+d[0],y+d[1])&&B[id(x+d[0],y+d[1])]).find(Boolean);b=B2?vills.get(B2.v):null;selB=b?B2:null}else selB=null;setFollow(false);sel=b||{ground:id(x,y)};info()}
+function inspect(x,y){let b=null,bd=cl(16/view.z,1.1,3);around(x,y+.4,bd+.5,(u,d)=>{if(d<bd&&!hid(u)){bd=d;b=u}});if(!b||bd>.6)around(x,y+1.3,1.7,u=>{if(has(u,5)&&!hid(u)&&Math.abs(u.x-x)<.8&&u.y>y-.2)b=u});if(!b){const B2=[[0,0],[0,1],[1,0],[-1,0]].map(d=>inb(x+d[0],y+d[1])&&B[id(x+d[0],y+d[1])]).find(Boolean);b=B2?vills.get(B2.v):null;selB=b?B2:null}else selB=null;setFollow(false);sel=b||{ground:id(x,y)};info()}
 const JOB={food:'sammelt Nahrung',wood:'fällt einen Baum',stone:'bricht Stein',build:'baut',road:'baut an einer Straße',reno:'baut ein Gebäude aus',raid:'zieht in den Krieg',settle:'sucht eine neue Heimat',home:'kehrt heim',craft:'arbeitet in der Werkstatt',trade:'ist als Händler unterwegs',walk:'ist unterwegs',play:'spielt',haul:'trägt Holz nach Hause',plant:'pflanzt Bäume',school:'lernt in der Schule',teach:'unterrichtet in der Schule',hide:'läuft nach Hause in Sicherheit'};
 let statsOn=true,faceKey='';
 // Verfolgen: Die Kamera bleibt bei der Figur, bis man die Karte selbst verschiebt.
@@ -1510,19 +1529,20 @@ function setFollow(o){follow=!!(o&&sel&&sel.age!=null&&!sel.dead);if(follow){vie
 function track(al){if(!follow||!sel)return;const x=sel.px+(sel.x-sel.px)*al,y=sel.py+(sel.y-sel.py)*al-.4,d=Math.hypot(x-view.x,y-view.y),k=d>25?1:.14;view.x+=(x-view.x)*k;view.y+=(y-view.y)*k;clampV()}
 $('iF').onclick=()=>{if(sel&&sel.food!=null){const L=units.filter(u=>u.v===sel.id&&!u.dead);if(!L.length)return toast('Hier wohnt gerade niemand');sel=pick(L);setFollow(true)}else setFollow(!follow);info()};
 $('iM').onclick=()=>{statsOn=!statsOn;info()};
-function card(u,v){const q=RACES[u.r],k=u.st||{},n=x=>Math.round(k[x]||0),o=u.age<ADULT?6+u.id%4:u.id%4,key=u.r+'-'+o+'-'+(u.id>>2&3);
+function card(u,v){const q=RACES[u.r],k=u.st||{},n=x=>Math.round(k[x]||0),o=look(u),key=u.r+'-'+o+'-'+(u.id>>2&3);
  if(faceKey!==key){faceKey=key;const c=$('iC').getContext('2d');c.clearRect(0,0,100,120);c.drawImage(fig(u.r,o,0,u.id>>2&3),2,4,96,115)}
  $('iH').firstChild.style.width=cl(u.hp/mhp(u)*100,0,100)+'%';const w=wid(u),grown=u.age>=ADULT;
- const D=[['Leben',`${Math.max(0,u.hp|0)} von ${mhp(u)|0}`],['Alter',`${u.age|0} Jahre`],['Höchstalter',`${q.life} Jahre`],['Talente',u.tal?u.tal.map(k=>TAL[k][0]).join(', '):'keine'],['Dorf',v?v.nm:'keins'],['Eltern',u.pa?u.pa.join(', '):'unbekannt'],['Kinder',n('kid')],['Bildung',Math.round((u.edu||0)*100)+' %']];
- if(grown)D.push(['Waffe',ARMS[w].n+(wpn(u)===2?` (${MAGIC[u.r][2]})`:'')],['Wirkung',ARMS[w].t||['bremst Gegner','heilt Verletzte','setzt in Brand','betäubt'][u.r]],['Reichweite',String(ARMS[w].d).replace('.',',')+' Felder'],['Angriff',Math.round(q.dmg*ARMS[w].m*(1+.12*(v?.arm||0))*(1+.15*(u.edu||0))*(has(u,3)?1.3:1)*(has(u,5)?1.6:1))],['Siege',u.kills],['Bäume gefällt',n('tree')],['Holz gebracht',n('wood')],['Nahrung gesammelt',n('food')],['Stein gebrochen',n('stone')],['Häuser fertig gebaut',n('built')],['Gebäude ausgebaut',n('reno')],['Straßenfelder gebaut',n('road')],['Waren hergestellt',n('craft')],['Handelsreisen',n('trip')]);
+ const D=[['Geschlecht',grown?fem(u)?'Frau':'Mann':fem(u)?'Mädchen':'Junge'],['Leben',`${Math.max(0,u.hp|0)} von ${mhp(u)|0}`],['Alter',`${u.age|0} Jahre`],['Höchstalter',`${q.life} Jahre`],['Talente',u.tal?u.tal.map(k=>TAL[k][0]).join(', '):'keine'],['Dorf',v?v.nm:'keins'],['Eltern',u.pa?u.pa.join(', '):'unbekannt'],['Kinder',n('kid')],['Bildung',Math.round((u.edu||0)*100)+' %']];
+ if(fights(u))D.push(['Waffe',ARMS[w].n+(wpn(u)===2?` (${MAGIC[u.r][2]})`:'')],['Wirkung',ARMS[w].t||['bremst Gegner','heilt Verletzte','setzt in Brand','betäubt'][u.r]],['Reichweite',String(ARMS[w].d).replace('.',',')+' Felder'],['Angriff',Math.round(q.dmg*ARMS[w].m*(1+.12*(v?.arm||0))*(1+.15*(u.edu||0))*(has(u,3)?1.3:1)*(has(u,5)?1.6:1))],['Siege',u.kills]);
+ if(grown)D.push(['Bäume gefällt',n('tree')],['Holz gebracht',n('wood')],['Nahrung gesammelt',n('food')],['Stein gebrochen',n('stone')],['Häuser fertig gebaut',n('built')],['Gebäude ausgebaut',n('reno')],['Straßenfelder gebaut',n('road')],['Waren hergestellt',n('craft')],['Handelsreisen',n('trip')]);
  if(k.teach)D.push(['Unterricht gegeben',n('teach')]);if(k.plant)D.push(['Bäume gepflanzt',n('plant')]);
  const d=$('iD');if(d.children.length!==D.length*2)d.replaceChildren(...D.flatMap(()=>[document.createElement('dt'),document.createElement('dd')]));
  D.forEach(([a,b],i)=>{const x=d.children[i*2],y=d.children[i*2+1];if(x.textContent!==a)x.textContent=a;if(y.textContent!==b+'')y.textContent=b});
  const L=u.lg||[],l=$('iL');l.previousElementSibling.hidden=!L.length;const T=L.map(([y,t])=>`Jahr ${y}: ${t}`);if([...l.children].map(e=>e.textContent).join()!==T.join())l.replaceChildren(...T.map(t=>{const e=document.createElement('li');e.textContent=t;return e}))}
 function info(){const s=sel;$('info').hidden=!s;if(!s)return;let t,p;
  if(s.ground!=null){const i=s.ground,v=h[i];t=gr[i]===2?'Lava':v<.3?'Tiefes Meer':v<SEA?'Flaches Wasser':tr[i]?TREES[treeKind(i)]+['',', Setzling',', jung',', ausgewachsen'][tr[i]]:gr[i]===1?'Asche':gr[i]===3?'Verdorbener Boden':v<.44?'Strand':bio[i]===2&&v<.76?'Eis und Schnee':bio[i]===1&&v<.66?'Wüste':v<.66?'Wiese':v<.76?'Hügel':v<.92?'Berg':'Schneegipfel';if(rd[i])t=['','Trampelpfad','Schotterweg','Gepflasterte Straße'][rd[i]&3];p=fire[i]?'Hier brennt es.':rd[i]?`Gebaut von den ${RACES[rd[i]>>2].n.replace(/e$/,'en')}. Hier läuft man ${[0,15,35,60][rd[i]&3]} % schneller.`:v<SEA?'Nur Siedler und Krieger in Booten kommen hier durch.':v>=.84?'Zu steil zum Bauen.':gr[i]===2?'Tödlich für alle außer Dämonen.':'Hier kann gebaut werden.';const k=tOwn[i],o=k&&realms[k-1];if(terrOn&&o&&vills.has(o.id))p=`Gebiet der ${RACES[o.r].n}, gehört zu ${o.nm}${taken(o)?`, erobert von den ${RACES[o.orig].n}`:''}. `+p}
- else if(s.nm&&s.food!=null){if(!vills.has(s.id)){t=s.nm;p='Dieses Dorf gibt es nicht mehr.'}else{t=s.nm;const kd=s.size>=15?'Stadt':s.size>=6?'Kleinstadt':'Dorf';const hs=[0,0,0],ts=[0,0,0],fs=[0,0,0];for(const b of blds)if(b.v===s.id&&b.p>=1&&!b.dead){if(b.t===1)hs[b.l||0]++;if(b.t===3)ts[b.l||0]++;if(b.t===2)fs[b.l||0]++}const hb=selB&&selB.v===s.id&&UPG[selB.t]&&!selB.dead&&selB.p>=1?selB:null,hl=hb&&(hb.l||0);p=`${hb?`${UPG[hb.t].d}: Stufe ${hl+1} von 3, ${UPG[hb.t].n[hl]}, ${hb.t===2?`${ERNTE[hl]} Nahrung je Ernte`:hb.t===1?`Platz für ${BETTEN[hl]}`:hb.t===3?`Schaden ${TDMG[hl]}, Reichweite ${String(TREICH[hl]).replace('.',',')} Felder`:hl?`Kinder lernen ${String(LERN[hl]).replace('.',',')}-mal so schnell`:'Kinder lernen lesen und rechnen'}. ${hb.up!=null?`Wird ausgebaut, ${Math.round(hb.up*100)} % fertig.`:hl<2?`Ausbau kostet ${hcost(hl+1,hb.t)}.`:'Voll ausgebaut.'} `:''}${kd} der ${RACES[s.r].n}, gegründet im Jahr ${s.born}.${taken(s)?` Im Jahr ${s.won} von den ${RACES[s.orig].n} erobert.`:''} ${s.pop} Bewohner, davon ${s.kids||0} Kinder. Nahrung ${s.food|0}, Holz ${s.wood|0}, Stein ${s.stone|0}, ${CRAFT[s.r][0]} ${s.goods|0}. ${s.gold|0} Gold, ${s.trades||0} Verkäufe.${s.sch?` Schule Stufe ${(s.sch.l||0)+1}, Bildung ${Math.round((s.edu||0)*100)} %.`:''}${s.wood<20&&s.pop?' Braucht Holz zum Bauen.':''}${hs[0]+hs[1]+hs[2]?` Häuser: ${hs.map((n,l)=>`Stufe ${l+1}: ${n}`).join(', ')}.`:''}${fs[0]+fs[1]+fs[2]?` Farmen: ${fs.map((n,l)=>`Stufe ${l+1}: ${n}`).join(', ')}.`:''}${ts[0]+ts[1]+ts[2]?` Türme: ${ts.map((n,l)=>`Stufe ${l+1}: ${n}`).join(', ')}.`:''}${s.road?` Baut gerade: ${ROADS[s.road.s]}, ${Math.round(s.road.p.filter(i=>!roadTodo(i,s.road.s)).length/s.road.p.length*100)} % fertig.`:''}${s.port?' Hat einen Hafen.':''} Schiffe im Dorf: ${ships0(s)?fleet(s).map((n,l)=>n?`${n} ${SHIPS[l]}`:'').filter(Boolean).join(', '):'keine'}. Nächstes kostet ${costs(s.port?s.ship||0:0)}.${s.gia?` ${s.gia===1?'Ein Riese lebt':s.gia+' Riesen leben'} hier.`:''}${s.wp?` Waffen: ${s.wp.map((n,k)=>[n,ARMS[k].n]).filter(q=>q[0]).sort((a,b)=>b[0]-a[0]).map(q=>q[1]+" "+q[0]).join(', ')||'keine'}.`:''}${s.arm?` Rüstung Stufe ${s.arm}.`:''}`}}
- else{const v=vills.get(s.v);t=`${s.nm}, ${RACES[s.r].s}${s.age<ADULT?' (Kind)':''}`;p=s.dead?`Mit ${s.age|0} Jahren verstorben.`:`${s.foe?'Kämpft gerade':s.job&&JOB[s.job]?JOB[s.job][0].toUpperCase()+JOB[s.job].slice(1):'Ruht'}.${s.sick?' Ist krank.':''}${s.boat&&h[id(s.x,s.y)]<SEA?` Fährt mit: ${SHIPS[s.ship||0]}.`:''}${s.job==='trade'&&s.cargo?` Trägt ${Math.round(s.cargo.q)} ${gname(s.cargo.k,s.cargo.r)}.`:''}`;card(s,v)}
+ else if(s.nm&&s.food!=null){if(!vills.has(s.id)){t=s.nm;p='Dieses Dorf gibt es nicht mehr.'}else{t=s.nm;const kd=s.size>=15?'Stadt':s.size>=6?'Kleinstadt':'Dorf';const hs=[0,0,0],ts=[0,0,0],fs=[0,0,0];for(const b of blds)if(b.v===s.id&&b.p>=1&&!b.dead){if(b.t===1)hs[b.l||0]++;if(b.t===3)ts[b.l||0]++;if(b.t===2)fs[b.l||0]++}const hb=selB&&selB.v===s.id&&UPG[selB.t]&&!selB.dead&&selB.p>=1?selB:null,hl=hb&&(hb.l||0);p=`${hb?`${UPG[hb.t].d}: Stufe ${hl+1} von 3, ${UPG[hb.t].n[hl]}, ${hb.t===2?`${ERNTE[hl]} Nahrung je Ernte`:hb.t===1?`Platz für ${BETTEN[hl]}`:hb.t===3?`Schaden ${TDMG[hl]}, Reichweite ${String(TREICH[hl]).replace('.',',')} Felder`:hl?`Kinder lernen ${String(LERN[hl]).replace('.',',')}-mal so schnell`:'Kinder lernen lesen und rechnen'}. ${hb.up!=null?`Wird ausgebaut, ${Math.round(hb.up*100)} % fertig.`:hl<2?`Ausbau kostet ${hcost(hl+1,hb.t)}.`:'Voll ausgebaut.'} `:''}${kd} der ${RACES[s.r].n}, gegründet im Jahr ${s.born}.${taken(s)?` Im Jahr ${s.won} von den ${RACES[s.orig].n} erobert.`:''} ${s.pop} Bewohner, davon ${s.kids||0} Kinder. Nahrung ${s.food|0}, Holz ${s.wood|0}, Stein ${s.stone|0}, ${CRAFT[s.r][0]} ${s.goods|0}. ${s.gold|0} Gold, ${s.trades||0} Verkäufe.${s.sch?` Schule Stufe ${(s.sch.l||0)+1}, Bildung ${Math.round((s.edu||0)*100)} %.`:''}${s.wood<20&&s.pop?' Braucht Holz zum Bauen.':''}${hs[0]+hs[1]+hs[2]?` Häuser: ${hs.map((n,l)=>`Stufe ${l+1}: ${n}`).join(', ')}.`:''}${fs[0]+fs[1]+fs[2]?` Farmen: ${fs.map((n,l)=>`Stufe ${l+1}: ${n}`).join(', ')}.`:''}${ts[0]+ts[1]+ts[2]?` Türme: ${ts.map((n,l)=>`Stufe ${l+1}: ${n}`).join(', ')}.`:''}${s.road?` Baut gerade: ${ROADS[s.road.s]}, ${Math.round(s.road.p.filter(i=>!roadTodo(i,s.road.s)).length/s.road.p.length*100)} % fertig.`:''}${s.port?' Hat einen Hafen.':''} Schiffe im Dorf: ${ships0(s)?fleet(s).map((n,l)=>n?`${n} ${SHIPS[l]}`:'').filter(Boolean).join(', '):'keine'}. Nächstes kostet ${costs(s.port?s.ship||0:0)}.${(s.alarm||0)>tick?` Alarm: ${units.filter(u=>u.v===s.id&&hid(u)).length} verstecken sich in den Häusern.`:''}${s.gia?` ${s.gia===1?'Ein Riese lebt':s.gia+' Riesen leben'} hier.`:''}${s.wp?` Waffen: ${s.wp.map((n,k)=>[n,ARMS[k].n]).filter(q=>q[0]).sort((a,b)=>b[0]-a[0]).map(q=>q[1]+" "+q[0]).join(', ')||'keine'}.`:''}${s.arm?` Rüstung Stufe ${s.arm}.`:''}`}}
+ else{const v=vills.get(s.v);t=`${s.nm}, ${RACES[s.r].s}${s.age<ADULT?' (Kind)':''}`;p=s.dead?`Mit ${s.age|0} Jahren verstorben.`:`${hid(s)?'Versteckt sich im Haus':s.foe?'Kämpft gerade':s.job&&JOB[s.job]?JOB[s.job][0].toUpperCase()+JOB[s.job].slice(1):'Ruht'}.${s.sick?' Ist krank.':''}${s.boat&&h[id(s.x,s.y)]<SEA?` Fährt mit: ${SHIPS[s.ship||0]}.`:''}${s.job==='trade'&&s.cargo?` Trägt ${Math.round(s.cargo.q)} ${gname(s.cargo.k,s.cargo.r)}.`:''}`;card(s,v)}
  const isU=s.age!=null,isV=s.food!=null&&vills.has(s.id);$('iC').hidden=!isU;$('iS').hidden=!isU||!statsOn;$('iB').hidden=!(isU&&!s.dead||isV);$('iM').hidden=!isU;$('iF').textContent=isV?'Bewohner beobachten':follow?'Nicht mehr folgen':'Verfolgen';$('iF').setAttribute('aria-pressed',follow);$('iM').setAttribute('aria-expanded',statsOn);
  if($('iT').textContent!==t)$('iT').textContent=t;if($('iP').textContent!==p)$('iP').textContent=p}
 $('iX').onclick=()=>{setFollow(false);sel=null;info()};
@@ -1557,7 +1577,7 @@ const TOPN=10,faces=RACES.map((_,r)=>hero(r).toDataURL());let ranked=[],rankT=0,
 function setRich(o){rich=o;$('kS').setAttribute('aria-pressed',!o);$('kR').setAttribute('aria-pressed',o)}
 $('rl').innerHTML=Array.from({length:TOPN},(_,i)=>`<li hidden><button data-i="${i}"><span>${i+1}.</span><img alt=""><span><b></b><small></small></span><em></em></button></li>`).join('');
 function ranking(){const m=new Map();for(const v of vills.values())m.set(v.id,{v,n:0,t:0,s:0,w:wealth(v)});
- for(const u of units){const e=m.get(u.v);if(e&&u.age>=ADULT&&!u.dead){e.n++;e.s+=u.hp*RACES[u.r].dmg/500*(1+.12*(e.v.arm||0))}}
+ for(const u of units){const e=m.get(u.v);if(e&&fights(u)&&!u.dead){e.n++;e.s+=u.hp*RACES[u.r].dmg/500*(1+.12*(e.v.arm||0))}}
  for(const b of blds){const e=m.get(b.v);if(e&&b.t===3&&b.p>=1&&!b.dead){e.t++;e.s+=[6,10,15][b.l||0]}}
  ranked=[...m.values()].sort((a,b)=>rich?b.w-a.w:b.s-a.s).slice(0,TOPN);
  [...$('rl').children].forEach((l,i)=>{const e=ranked[i];l.hidden=!e;if(!e)return;const q=RACES[e.v.r],im=l.querySelector('img');if(im.dataset.r!==e.v.r+''){im.dataset.r=e.v.r;im.src=faces[e.v.r]}
