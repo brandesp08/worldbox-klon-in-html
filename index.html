@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Vierlande Göttersandkasten</title>
-<meta name="claude:search" content="Vierlande, ein Götterspiel im Browser: eine kleine lebende Erde (oder Fantasieinseln), auf der Menschen, Elfen, Dämonen und Zwerge Dörfer bauen, siedeln und Krieg führen. Man formt Land, setzt Völker aus und schickt Regen, Meteore, Vulkane oder Drachen. Farbige Reichsgebiete zeigen, wem das Land gehört, Streifen markieren Eroberungen, Dörfer handeln mit Waren und Gold. Zeitraffer 1x bis 10x. Gezeichnete Reliefkarte in Petrol mit auberginefarbener Leiste. Auch: Weltsimulation, god game, Sandbox-Simulator.">
+<meta name="claude:search" content="Vierlande, ein Götterspiel im Browser: eine kleine lebende Erde (oder Fantasieinseln), auf der Menschen, Elfen, Dämonen und Zwerge Dörfer bauen, siedeln und Krieg führen. Man formt Land, setzt Völker aus und schickt Regen, Meteore, Vulkane oder Drachen. Farbige Reichsgebiete zeigen, wem das Land gehört, Streifen markieren Eroberungen, Dörfer handeln, Völker schließen Verträge und Bündnisse, dazu Musik und Geräusche. Zeitraffer 1x bis 10x. Gezeichnete Reliefkarte in Petrol mit auberginefarbener Leiste. Auch: Weltsimulation, god game, Sandbox-Simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
 <style>
@@ -29,7 +29,8 @@ aside h2,dialog h2{font:600 25px/1.1 "Grenze Gotisch",Georgia,serif;margin:0 0 8
 .bar{grid-column:2/4;height:9px;border-radius:9px;background:#4b2a4c;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px}
 .dip{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
 .dip button{background:#4b2a4c;padding:4px 8px;text-align:left;line-height:1.15;font-size:14px}
-.dip button[aria-pressed=true]{background:#ff6b4a;color:#2a0f16}.dip b{display:block}
+.dip button[data-st='1']{background:#ff6b4a;color:#2a0f16}.dip button[data-st='2']{background:#ffe08a;color:#331a35}.dip button[data-st='3']{background:#5fe0b0;color:#123a30}.dip button[aria-expanded=true]{box-shadow:0 0 0 3px #fff}
+.rel{display:block;position:relative;height:5px;border-radius:5px;background:#331a3566;margin-top:4px;overflow:hidden}.rel i{position:absolute;height:100%;background:currentColor}.dip button[data-st='0'] .rel{background:#331a35}#dipA p{margin:4px 0 6px;font-size:14px}.dip b{display:block}
 label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 input{accent-color:#ff6b4a;width:20px;height:20px;flex:none}
 #log{list-style:none;margin:0;padding:0}#log li{padding:6px 0;border-top:1px solid #573359;font-size:15px}#log b{font-variant-numeric:tabular-nums}
@@ -47,6 +48,8 @@ input{accent-color:#ff6b4a;width:20px;height:20px;flex:none}
 #econ{background:#331a35;border-radius:16px;padding:8px 12px 10px;overflow:auto;min-height:0}#econ header{padding:0;flex-wrap:nowrap;justify-content:space-between}#econ h2{font:600 23px/1.1 "Grenze Gotisch",Georgia,serif;margin:0}#econ h3{font-size:16px;margin:8px 0 2px}#eX{width:44px;font-size:24px;flex:none}
 .er{display:grid;grid-template-columns:78px minmax(0,1fr) 52px;gap:8px;align-items:center;font-size:15px;line-height:1.6}.er .bar{grid-column:auto}.er b{text-align:right;font-variant-numeric:tabular-nums}
 #econ ul{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.25}#econ li{padding:4px 0;border-top:1px solid #573359}#econ p{margin:0;font-size:14px;color:#ecdcec}
+#snd{position:absolute;left:12px;bottom:64px;width:220px;background:#331a35;border-radius:16px;padding:8px 14px 14px;z-index:2}#snd label{min-height:34px}#snd input[type=range]{width:100%;height:28px;margin:0;display:block}
+#bSnd{background:#331a35;width:44px;display:grid;place-items:center}#bSnd[aria-expanded=true]{background:#fff;color:#331a35}
 #bEcon{background:#331a35;padding:0 14px;font-weight:700}#bEcon[aria-expanded=true]{background:#fff;color:#331a35}
 .lb{position:absolute;left:12px;bottom:12px;display:flex;gap:6px}#bRank{background:#331a35;padding:0 14px;font-weight:700}#bRank[aria-expanded=true]{background:#fff;color:#331a35}
 #bTerr{background:#331a35;padding:0 14px;font-weight:700;display:flex;align-items:center;gap:8px}#bTerr i{width:18px;height:18px;border-radius:5px;border:3px solid #a583a6}#bTerr[aria-pressed=true] i{background:#ff6b4a;border-color:#fff}
@@ -64,7 +67,7 @@ footer{background:#331a35;padding:6px 16px max(8px,env(safe-area-inset-bottom))}
 dialog{background:#331a35;color:#fff;border:0;border-radius:18px;padding:20px;width:min(400px,calc(100% - 32px))}
 dialog::backdrop{background:#0b2a30aa}
 dialog .go{background:#ff6b4a;color:#2a0f16;font-weight:800;padding:0 18px}dialog .no{padding:0 14px}
-@media(max-width:600px){#bTerr,#bRank,#bEcon{padding:0 11px}h1{font-size:27px}header{padding:4px 16px;gap:2px 10px}#speed{order:5;width:100%}#speed button{flex:1}.acts button{padding:0 9px}#tabs button{padding:0 6px;font-size:15px}footer .row{flex-wrap:nowrap;gap:4px}#size button{width:40px}#tools button{width:76px}aside{max-height:62%;top:auto;bottom:10px}}
+@media(max-width:600px){#bTerr,#bRank,#bEcon{padding:0 9px}.lb{gap:5px}h1{font-size:27px}header{padding:4px 16px;gap:2px 10px}#speed{order:5;width:100%}#speed button{flex:1}.acts button{padding:0 9px}#tabs button{padding:0 6px;font-size:15px}footer .row{flex-wrap:nowrap;gap:4px}#size button{width:40px}#tools button{width:76px}aside{max-height:62%;top:auto;bottom:10px}}
 @media(max-height:560px){#desc{display:none}}
 </style></head><body>
 <header><h1>Vierlande</h1><span id="year">Jahr 0</span>
@@ -75,10 +78,11 @@ dialog .go{background:#ff6b4a;color:#2a0f16;font-weight:800;padding:0 18px}dialo
 <section id="rank" hidden aria-label="Rangliste"><header><h2>Rangliste</h2><button id="kX" aria-label="Rangliste schließen">×</button></header><div class="seg"><button id="kS" aria-pressed="true">Stärkste</button><button id="kR" aria-pressed="false">Reichste</button></div><ol id="rl"></ol><p id="kE">Stärke zählt Krieger und Türme.</p></section>
 <section id="econ" hidden aria-label="Wirtschaft"><header><h2>Wirtschaft</h2><button id="eX" aria-label="Wirtschaft schließen">×</button></header><h3>Gold der Völker</h3><div id="eG"></div><h3>Preise im Weltmittel</h3><div id="eP"></div><p>Knappe Güter werden teurer.</p>
 <label><input type="checkbox" id="cR" checked>Handelswege zeigen</label><h3 id="eN">Geschäfte</h3><ul id="eL"></ul></section></div>
-<div class="lb"><button id="bTerr" aria-pressed="true"><i></i>Gebiete</button><button id="bRank" aria-expanded="false">Rangliste</button><button id="bEcon" aria-expanded="false">Wirtschaft</button></div>
+<section id="snd" hidden aria-label="Ton"><label><input type="checkbox" id="sO" checked>Ton an</label><label for="sMu">Musik</label><input type="range" id="sMu" min="0" max="100"><label for="sEf">Geräusche</label><input type="range" id="sEf" min="0" max="100"></section>
+<div class="lb"><button id="bTerr" aria-pressed="true"><i></i>Gebiete</button><button id="bRank" aria-expanded="false">Rangliste</button><button id="bEcon" aria-expanded="false">Wirtschaft</button><button id="bSnd" aria-label="Ton" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8h4l5-5v16l-5-5H2Z" fill="currentColor"/><path id="sW" d="M14 8q2 3 0 6m3-9q4 6 0 12"/><path id="sM" d="m14 8 6 6m0-6-6 6"/></svg></button></div>
 <div id="toast" role="status" hidden></div>
-<aside id="panel" hidden><h2>Völker</h2><div id="races"></div><h2>Diplomatie</h2><div class="dip" id="dip"></div>
-<label><input type="checkbox" id="auto" checked>Völker entscheiden auch selbst über Krieg und Frieden</label>
+<aside id="panel" hidden><h2>Völker</h2><div id="races"></div><h2>Diplomatie</h2><div class="dip" id="dip"></div><div id="dipA" hidden></div>
+<label><input type="checkbox" id="auto" checked>Völker verhandeln auch selbst</label>
 <h2>Chronik</h2><ul id="log"></ul></aside></main>
 <footer><div class="row"><div id="tabs" role="tablist"></div><div id="size" role="group" aria-label="Pinselgröße"></div></div>
 <div id="tools"></div><p id="desc"></p></footer>
@@ -96,16 +100,17 @@ const $=i=>document.getElementById(i),R=Math.random,ri=n=>R()*n|0,cl=(v,a,b)=>v<
 const W=200,H=138,N=W*H,TS=16,YT=40,SEA=.4,KEY='vierlande-1';
 // ---------- Völker ----------
 const RACES=[
- {n:'Menschen',s:'Mensch',c:'#ffcf4d',hp:100,dmg:12,spd:.085,life:72,rng:1.1,birth:.15,pre:['Ahren','Linden','Korn','Brück','Hohen','Falken','Mühl'],suf:['feld','dorf','hausen','furt','burg']},
- {n:'Elfen',s:'Elfe',c:'#5fe0b0',hp:85,dmg:11,spd:.1,life:170,rng:4,birth:.07,pre:['Sil','Lae','Thia','Eli','Nae','Ysa','Fio'],suf:['wen','larin','nuin','saril','mira']},
- {n:'Dämonen',s:'Dämon',c:'#ff4d5e',hp:150,dmg:19,spd:.09,life:62,rng:1.1,birth:.18,pre:['Krag','Asch','Zhur','Vex','Morg','Glut','Raz'],suf:['schlund','thar','rok','grube','zahn']},
- {n:'Zwerge',s:'Zwerg',c:'#7db7ff',hp:140,dmg:14,spd:.068,life:115,rng:1.1,birth:.08,pre:['Dur','Grom','Eisen','Stein','Brom','Kupfer','Thol'],suf:['heim','stollen','amboss','grund','tor']}];
+ {n:'Menschen',s:'Mensch',c:'#ffcf4d',hp:100,dmg:12,spd:.085,life:72,rng:1.1,birth:.046,pre:['Ahren','Linden','Korn','Brück','Hohen','Falken','Mühl'],suf:['feld','dorf','hausen','furt','burg']},
+ {n:'Elfen',s:'Elfe',c:'#5fe0b0',hp:85,dmg:11,spd:.1,life:170,rng:4,birth:.026,pre:['Sil','Lae','Thia','Eli','Nae','Ysa','Fio'],suf:['wen','larin','nuin','saril','mira']},
+ {n:'Dämonen',s:'Dämon',c:'#ff4d5e',hp:150,dmg:19,spd:.09,life:62,rng:1.1,birth:.056,pre:['Krag','Asch','Zhur','Vex','Morg','Glut','Raz'],suf:['schlund','thar','rok','grube','zahn']},
+ {n:'Zwerge',s:'Zwerg',c:'#7db7ff',hp:140,dmg:14,spd:.068,life:115,rng:1.1,birth:.033,pre:['Dur','Grom','Eisen','Stein','Brom','Kupfer','Thol'],suf:['heim','stollen','amboss','grund','tor']}];
 const NAMES=[['Anna','Bero','Clara','Emil','Frida','Jorin','Marta','Otto'],['Aelis','Faen','Ilvar','Syl','Tharen','Yllia'],['Azrak','Bolg','Izzra','Narx','Skarn','Vuul'],['Balka','Dorn','Gunda','Hilgar','Odrik','Runa']];
+const ADULT=16; // Jüngere kämpfen nicht und werden von niemandem angegriffen
 // ---------- Zustand ----------
 const h=new Float32Array(N),gr=new Uint8Array(N),tr=new Uint8Array(N),fire=new Uint8Array(N),lava=new Uint8Array(N),bio=new Uint8Array(N),comp=new Uint16Array(N);
 const B=new Array(N).fill(null);
 let earth=false,units=[],vills=new Map(),blds=[],fx=[],tors=[],drags=[],volc=[],fires=new Set(),lavas=new Set(),log=[],war=[],tick=0,nid=1,compDirty=true,speed=1,lastSpeed=1,sel=null;
-const wk=(a,b)=>Math.min(a,b)*4+Math.max(a,b),isWar=(a,b)=>a!==b&&!!war[wk(a,b)];
+const wk=(a,b)=>Math.min(a,b)*4+Math.max(a,b),isWar=(a,b)=>a!==b&&war[wk(a,b)]===1; // war: 0 Frieden, 1 Krieg, 2 Handelsvertrag, 3 Bündnis
 const id=(x,y)=>(y|0)*W+(x|0),inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
 const year=()=>tick/YT|0;
@@ -181,8 +186,8 @@ const trees=[
  cv(44,60,x=>{el(x,'#0b2a2a44',24,54,14,5);rr(x,'#6a4632',19,38,6,17,2);el(x,'#2f6b46',22,26,17,20);el(x,'#4b9256',18,21,12,14);el(x,'#7cb866',14,15,5,6)}),
  cv(44,60,x=>{el(x,'#0b2a2a44',24,54,13,4);rr(x,'#5b3f35',20,44,5,11,2);poly(x,'#22594b',22,2,38,48,6,48);poly(x,'#3b7d5e',22,2,22,48,6,48);poly(x,'#5d9f74',22,2,17,24,12,30)}),
  cv(44,60,x=>{el(x,'#2a081c55',24,54,12,4);ln(x,'#42202f',5,22,54,22,28,10,14);ln(x,'#42202f',4,22,34,35,18);ln(x,'#42202f',3,22,28,24,8);el(x,'#ff6b4a',10,13,3);el(x,'#ff6b4a',35,17,3)})];
-// Kleidung: 0 bis 3 Alltag, 4 Händler, 5 Krieger. Bildfläche 40x48.
-function figure(r,o,f){return cv(40,48,x=>{
+// Kleidung: 0 bis 3 Alltag, 4 Händler, 5 Krieger, 6 bis 9 Kinder (Zwergenkinder ohne Bart). Bildfläche 40x48.
+function figure(r,o,f){const kid=o>5;if(kid)o-=6;return cv(40,48,x=>{
  const a=f?3:-3,eye=(c,y,d=3)=>{el(x,c,20-d,y,1.5);el(x,c,20+d,y,1.5)},legs=(c,w,d,y=43)=>{ln(x,c,w,20-d,34,20-d-a,y);ln(x,c,w,20+d,34,20+d+a,y)};
  el(x,'#0b1a2a55',20,45,11,3);
  if(o===4){const c=['#8a4b2c','#c9a35a','#5a1f30','#6b4a3a'][r];rr(x,c,3,17,12,19,4);rr(x,'#e8d3a0',4,13,10,6,3);ln(x,'#331a35',1.2,4,25,14,25)}
@@ -197,7 +202,7 @@ function figure(r,o,f){return cv(40,48,x=>{
   if(o===5){rr(x,'#7d8899',10,20,20,17,5);rr(x,'#b9c4d3',10,20,10,17,5);poly(x,'#ffcf4d',15,23,25,23,24,35,20,38,16,35);ln(x,'#c7432e',2,20,24,20,36)}
   el(x,skin,20,13,9);
   if(o===1){el(x,hair,20,8,9.5,6);rr(x,hair,9,8,4.5,19,2);rr(x,hair,26.5,8,4.5,19,2);el(x,'#d95f78',28,7,2.4)}else if(o===2){poly(x,hair,11,12,29,12,29,16,27,12,13,12,11,16);el(x,'#e0b04a',20,9,15,3.4);el(x,'#f3cf74',20,6,8,5);rr(x,'#b23f5c',12.500,7,15,2.4,1)}
-  else if(o===3){poly(x,hair,10,15,11,5,20,2,29,5,30,15,26,9,14,9);el(x,hair,20,21,6,3)}else if(o===4){poly(x,'#5c2f7a',8,10,14,2,30,4,32,10);ln(x,'#fff',2.4,28,7,36,0)}else if(o===5){poly(x,'#7d8899',10,14,11,5,20,1,29,5,30,14);poly(x,'#b9c4d3',10,14,11,5,20,1,20,14);rr(x,'#5b6478',18.8,10,2.6,9,1)}
+  else if(o===3){poly(x,hair,10,15,11,5,20,2,29,5,30,15,26,9,14,9);if(!kid)el(x,hair,20,21,6,3)}else if(o===4){poly(x,'#5c2f7a',8,10,14,2,30,4,32,10);ln(x,'#fff',2.4,28,7,36,0)}else if(o===5){poly(x,'#7d8899',10,14,11,5,20,1,29,5,30,14);poly(x,'#b9c4d3',10,14,11,5,20,1,20,14);rr(x,'#5b6478',18.8,10,2.6,9,1)}
   else poly(x,hair,11,14,11,6,18,2,27,4,30,12,24,8,15,9);
   eye('#331a35',o===5?16:14);
   if(o===5){ln(x,'#e9f0f5',3,33,30,36,11);ln(x,'#8a4b2c',3,29,28,37,30);el(x,'#8a4b2c',9,30,7);el(x,'#ffcf4d',9,30,5);el(x,'#c7432e',9,30,2)}}
@@ -239,7 +244,7 @@ function figure(r,o,f){return cv(40,48,x=>{
   if(o===3)for(let k=0;k<6;k++)el(x,'#e9e2d6',9+k*4.4,23,3.4);if(o===4)for(let k=0;k<3;k++)el(x,'#ffd23f',24,28+k*4,1.4);if(o===5){rr(x,'#d9a441',7,33,26,3,1);el(x,'#d9a441',8,23,5);el(x,'#d9a441',32,23,5)}
   el(x,skin,20,18,9,8);
   if(o===1){ln(x,B[0],4,10,18,8,33);ln(x,B[0],4,30,18,32,33);el(x,'#5fa880',8,31,2.5);el(x,'#5fa880',32,31,2.5);poly(x,B[0],10,18,11,8,20,5,29,8,30,18,25,12,15,12);poly(x,B[1],11,14,13,8,20,5,20,12,15,12);ln(x,'#a85a4a',1.4,17.500,22,22.500,22)}
-  else{poly(x,B[0],9,18,31,18,28,31,20,o===3?42:38,12,31);poly(x,B[1],9,18,20,20,20,o===3?42:38,12,31);el(x,skin,20,18,3,2.5);if(o===2)rr(x,'#d9a441',17.500,31,5,3,1)}
+  else if(!kid){poly(x,B[0],9,18,31,18,28,31,20,o===3?42:38,12,31);poly(x,B[1],9,18,20,20,20,o===3?42:38,12,31);el(x,skin,20,18,3,2.5);if(o===2)rr(x,'#d9a441',17.500,31,5,3,1)}
   if(o===0){poly(x,'#33599a',9,15,12,6,24,0,31,15);poly(x,'#5584cc',9,15,12,6,24,0,20,15);rr(x,'#e9e2d6',8,13,24,3.500,2)}
   if(o===3){poly(x,'#6b5a50',9,15,12,5,20,2,28,5,31,15);rr(x,'#e9e2d6',8,12,24,4.500,2)}
   if(o===4){rr(x,'#4a1428',12,-1,16,14,2);rr(x,'#7a2340',12,-1,8,14,2);rr(x,'#4a1428',7,11,26,3.500,2);rr(x,'#ffd23f',12,8,16,2.500,0)}
@@ -249,7 +254,7 @@ function figure(r,o,f){return cv(40,48,x=>{
 const figs=new Map(),fig=(r,o,f=0)=>{const k=r*20+o*2+f;let c=figs.get(k);c||figs.set(k,c=figure(r,o,f));return c};
 const cart=cv(36,30,x=>{el(x,'#0b1a2a55',18,27,14,2.5);rr(x,'#8a5a34',5,13,25,9,2);rr(x,'#a87444',5,13,25,4,2);el(x,'#e8d3a0',12,11,6,5);el(x,'#c98a4a',22,10,6,6);el(x,'#42202f',17,22,6);el(x,'#c98a4a',17,22,4);el(x,'#42202f',17,22,1.4);ln(x,'#8a5a34',2,30,17,36,14)},2);
 // Gebäude: Bildfläche 64x84, Boden bei y=76.
-// Typ 0 Zentrum, 1 Haus (4 Bauarten), 2 Feld, 3 Turm, 4 Markt, 5 Werkstatt. l ist die Ausbaustufe 0 bis 2.
+// Typ 0 Zentrum, 1 Haus (4 Bauarten), 2 Feld, 3 Turm, 4 Markt, 5 Werkstatt, 6 Hafen. l ist die Ausbaustufe 0 bis 2.
 const win=(x,a,b,w=6,g=7,c='#ffe08a')=>{rr(x,'#331a35',a-1,b-1,w+2,g+2,1.5);rr(x,c,a,b,w,g,1);ln(x,'#331a35',.8,a+w/2,b,a+w/2,b+g)};
 const HOUSE=[
  [ // Menschen
@@ -296,6 +301,7 @@ function build(r,t,l,k){const C=RACES[r].c;return cv(64,84,x=>{x.translate(0,12)
   if(r===2){poly(x,'#3a1626',18,64,27,18,24,4,33,12,40,2,38,20,47,64);poly(x,'#6a2238',18,64,27,18,33,12,31,64);poly(x,'#ffe14a',26,28,32,24,38,28,32,32);el(x,'#2a1020',32,28,1.500,3.500);ln(x,'#ff8a3a',1.500,32,36,29,44,34,52,31,62)}
   if(r===3){rr(x,'#5f6577',18,16,28,48,3);rr(x,'#949db2',18,16,14,48,3);for(let i=0;i<3;i++)rr(x,'#aeb8cc',16+i*12,9,8,10,1);rr(x,'#d9a441',16,20,32,2.500,0);rr(x,'#d9a441',18,44,28,2,0);win(x,29,29,6,9,'#ffd98a');rr(x,'#3a3048',27,52,10,12,4)}return}
  if(t===4){const A=[['#c7432e','#fff2df'],['#259a78','#e8f7da'],['#ff8a3a','#42202f'],['#33599a','#d9a441']][r];for(const [q,y,w] of [[4,38,27],[33,34,28]]){ln(x,'#6b3a24',2,q+2,y,q+2,62);ln(x,'#6b3a24',2,q+w-2,y,q+w-2,62);rr(x,'#8a5a34',q,52,w,10,1);rr(x,'#a87444',q,52,w,3,1);for(let j=0;j<4;j++)poly(x,A[j%2],q+j*w/4,y-7,q+(j+1)*w/4,y-7,q+(j+1)*w/4+(j-1)*1,y+4,q+j*w/4+(j-2)*1,y+4);for(let j=0;j<4;j++)el(x,['#ff6b4a','#ffd23f','#8dc63f','#7fd0e0'][(j+q)%4],q+5+j*6,50,2.800)}rr(x,'#c98a4a',8,59,9,8,1);ln(x,'#8a5a34',1,8,59,17,67);el(x,'#e8d3a0',50,65,5,4.500);ln(x,'#fff',1.500,32,34,32,12);poly(x,C,32,12,43,16,32,21);return}
+ if(t===6){x.fillStyle='#2b9aa5';x.beginPath();x.ellipse(34,63,29,7,0,0,7);x.fill();rr(x,'#a87444',3,54,46,5,1);rr(x,'#8a5a34',3,58,46,2,0);for(const q of [6,18,30,43])ln(x,'#6b3a24',3,q,58,q,67);x.save();x.translate(0,14);x.scale(.62,.64);HOUSE[r][[0,3,0,2][r]](x);x.restore();ln(x,'#6b3a24',3,45,56,45,24);ln(x,'#6b3a24',2.500,45,26,60,31);ln(x,'#331a35',1,59,31,59,42);rr(x,'#c98a4a',55,42,8,7,1);poly(x,C,45,14,54,18,45,22);ln(x,'#fff',1.500,45,26,45,14);el(x,'#e8d3a0',37,52,3.500,3);return}
  if(t===5){HOUSE[r][[3,2,2,2][r]](x);
   if(r===0){ln(x,'#6b3a24',1.500,2,48,2,66);ln(x,'#6b3a24',1.500,22,48,22,66);ln(x,'#6b3a24',1.500,2,48,22,48);['#d95f78','#ffcf4d','#4b94bb'].forEach((c,j)=>rr(x,c,4+j*6,49,5,12,1))}
   if(r===1)for(const [q,c] of [[8,'#ff8fae'],[18,'#c9b0f2'],[54,'#8dc63f']]){el(x,'#e8f7ff',q,63,5);el(x,c,q,64,4);rr(x,'#e8f7ff',q-1.500,55,3,5,0)}
@@ -304,7 +310,20 @@ function build(r,t,l,k){const C=RACES[r].c;return cv(64,84,x=>{x.translate(0,12)
  if(t===0){if(l){wing(x,r,8);wing(x,r,56)}x.save();if(l===2)x.translate(0,-8);core(x,r);x.restore();if(l===2)plinth(x,r,1);const y=l===2?-10:0;ln(x,'#fff',2,57,34+y,57,8+y);poly(x,C,57,8+y,44,13+y,57,19+y);return}
  x.save();x.translate(0,-8*l);HOUSE[r][k](x);x.restore();if(l)plinth(x,r,l)},3)}
 const bsps=new Map(),bimg=b=>{const l=b.t<2?b.l||0:0,k=b.t===1||b.t===2?(b.x*7+b.y*13+(b.x*b.y>>2))%4:0,q=b.r*1000+b.t*100+l*10+k;let c=bsps.get(q);c||bsps.set(q,c=build(b.r,b.t,l,k));return c};
-const boat=cv(48,40,x=>{ln(x,'#6b3a24',3,24,30,24,2);poly(x,'#fff',26,3,42,24,26,24);poly(x,'#e0e8ee',22,7,22,24,10,24);poly(x,'#8a4b2c',3,28,45,28,37,38,11,38)},2);
+// Schiffe: 0 Floß, 1 Segelboot, 2 Kogge, 3 Galeone (bei Zwergen mit Dampf). Bildfläche 72x64, Wasserlinie bei y=52.
+const SHIPS=['Floß','Segelboot','Kogge','Galeone'],SHIPV=[1.1,1.5,2,2.6];
+const vessel=(r,l)=>cv(72,64,x=>{
+ const [d,m,q,p]=[['#6b3a24','#a8643a','#fff6e4','#c7432e'],['#7fa89a','#e8f7da','#c9f5dc','#259a78'],['#2a1020','#5e2438','#8a2038','#ff8a3a'],['#4f5567','#949db2','#dfe7f2','#33599a']][r];
+ const sail=(X,y,w,g)=>{ln(x,d,2.500,X,y-3,X,50);x.fillStyle=q;x.beginPath();x.moveTo(X-w/2,y);x.lineTo(X+w/2,y);x.quadraticCurveTo(X+w/2+5,y+g/2,X+w/2,y+g);x.lineTo(X-w/2,y+g);x.quadraticCurveTo(X-w/2+5,y+g/2,X-w/2,y);x.fill();rr(x,p,X-w/2+3,y+g*.4,w,g*.2,1);poly(x,RACES[r].c,X,y-9,X+9,y-6,X,y-3)};
+ if(l===0){for(let k=0;k<5;k++)rr(x,k%2?'#a8743f':'#8a5a34',14,45+k*2.200,44,2.600,1);ln(x,'#6b3a24',2,24,44,24,56);ln(x,'#6b3a24',2,48,44,48,56);ln(x,'#6b3a24',2,55,30,62,56);poly(x,RACES[r].c,24,26,34,30,24,34);ln(x,'#6b3a24',1.500,24,26,24,46);return}
+ if(l===1)sail(37,18,22,22);if(l===2){sail(26,18,20,24);sail(46,12,22,29)}
+ if(l===3){sail(17,20,16,22);sail(35,4,24,18);sail(35,24,26,17);sail(54,16,18,25);if(r===3){rr(x,'#42202f',42,22,6,24,1);for(const [X,y,z] of [[45,17,4],[40,11,5],[33,6,6]])el(x,'#cfd6e0d0',X,y,z)}}
+ const w=[0,17,25,33][l],y=[0,43,41,38][l];x.fillStyle=d;x.beginPath();x.moveTo(36-w,y-(l>1?5:0));x.lineTo(36-w*.6,y);x.lineTo(36+w*.7,y);x.lineTo(36+w,y-(l>1?6:3));x.quadraticCurveTo(36+w*.9,56,36+w*.55,57);x.lineTo(36-w*.7,57);x.quadraticCurveTo(36-w,54,36-w,y);x.fill();
+ rr(x,m,36-w*.86,y+3,w*1.700,3,1);if(l>1)for(let k=0;k<l*2+1;k++)el(x,l===3?'#ffe08a':d,36-w*.66+k*w*1.300/(l*2),y+10,1.900);
+ if(l===3){rr(x,m,36-w,y-8,13,9,1);rr(x,'#ffe08a',36-w+3,y-6,4,4,0);ln(x,d,2,36+w-2,y-4,71,y-12)}
+ if(r===2&&l>1)poly(x,'#fff0d8',36+w-3,y-6,36+w+3,y-18,36+w+3,y-3);if(r===1){x.strokeStyle=m;x.lineWidth=3;x.beginPath();x.moveTo(36+w-1,y);x.quadraticCurveTo(36+w+4,y-10,36+w-4,y-12);x.stroke()}
+},2);
+const ships=new Map(),ship=(r,l)=>{const k=r*4+l;let c=ships.get(k);c||ships.set(k,c=vessel(r,l));return c};
 const drago=[0,1].map(f=>cv(96,72,x=>{const w=f?4:44;poly(x,'#13806f',50,36,20,w,4,w+16,30,46);poly(x,'#1bb39a',50,36,72,w,92,w+16,62,46);x.strokeStyle='#1bb39a';x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(34,44);x.quadraticCurveTo(14,62,6,50);x.stroke();el(x,'#1bb39a',46,42,19,10);el(x,'#c9f5d0',48,47,14,5);ln(x,'#1bb39a',9,60,40,74,28);el(x,'#1bb39a',78,26,10,7);poly(x,'#fff0d8',72,20,64,10,77,18);el(x,'#331a35',80,24,2)},2));
 // ---------- Erde ----------
 // Küsten: Natural Earth (gemeinfrei), je Feld der Landanteil a bis j, dahinter die Anzahl gleicher Felder.
@@ -338,7 +357,7 @@ function makeEarth(){place=NEWF;const Z=W/160;
 // ---------- Weltgeburt ----------
 function noise(seed){const g=new Float32Array(1024).map(()=>R());return(x,y)=>{const a=Math.floor(x),b=Math.floor(y);let u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);const q=(i,j)=>g[((i&31)+(j&31)*32)];return(q(a,b)*(1-u)+q(a+1,b)*u)*(1-v)+(q(a,b+1)*(1-u)+q(a+1,b+1)*u)*v}}
 function genesis(form,people){
- units=[];vills=new Map();blds=[];fx=[];tors=[];drags=[];volc=[];fires.clear();lavas.clear();log=[];deals=[];dealN=0;tick=0;nid=1;sel=null;war=[];
+ units=[];vills=new Map();blds=[];fx=[];tors=[];drags=[];volc=[];fires.clear();lavas.clear();log=[];deals=[];dealN=0;tick=0;nid=1;sel=null;war=[];rel=[];warY=[];for(const [a,b] of PAIRS)rel[wk(a,b)]=MOOD0(a,b)+ri(20)-10;quiet=true;
  B.fill(null);gr.fill(0);tr.fill(0);fire.fill(0);lava.fill(0);
  bio.fill(0);earth=form===4;landV++;if(earth)makeEarth();
  const n=noise(),m=noise(),ox=R()*20,sc=[17,30,10,20][form];
@@ -356,12 +375,31 @@ function genesis(form,people){
    if(best<0)continue;const x=best%W,y=best/W|0;pts.push([x,y]);for(let k=0;k<12;k++)spawn(r,x+.5+R()-.5,y+.5+R()-.5,18+ri(8))}
   for(let k=0;k<YT*28;k++)step();fx=[];
   for(let q=0;q<4;q++){const v=[...vills.values()].find(v=>v.r===q);if(v)for(let k=count[q];k<16;k++)spawn(q,v.x+.5+R()-.5,v.y+.8,17+ri(8),v.id)}}
- [0,1,3].forEach(a=>war[wk(a,2)]=1);
+ [0,1,3].forEach(a=>{war[wk(a,2)]=1;rel[wk(a,2)]=-55});quiet=false;
  center()}
 function components(){comp.fill(0);let c=0;const st=[];for(let s=0;s<N;s++){if(comp[s]||h[s]<SEA)continue;c++;comp[s]=c;st.push(s);while(st.length){const i=st.pop(),x=i%W,y=i/W|0;for(let d=0;d<4;d++){const X=x+D8[d][0],Y=y+D8[d][1],j=Y*W+X;if(inb(X,Y)&&!comp[j]&&h[j]>=SEA){comp[j]=c;st.push(j)}}}}compDirty=false}
 const canBuild=i=>h[i]>=.43&&h[i]<.84&&!B[i]&&gr[i]!==2&&!fire[i];
 function likes(r,i){return r===0?h[i]>.44&&h[i]<.66&&!tr[i]&&!gr[i]&&bio[i]%3===0:r===1?tr[i]>0:r===2?gr[i]===3||gr[i]===1:h[i]>=.66}
 function like(r,x,y,d){let s=0;for(let k=0;k<12;k++){const X=x+ri(d*2+1)-d,Y=y+ri(d*2+1)-d;if(inb(X,Y)&&likes(r,id(X,Y)))s++}return s/12}
+// ---------- Diplomatie ----------
+// rel: Verhältnis von -100 bis 100. Handel und gemeinsame Feinde verbinden, Überfälle und enge Grenzen entzweien.
+const STN=['Frieden','Krieg','Handelsvertrag','Bündnis'],PAIRS=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]],MOOD0=(a,b)=>a===2||b===2?-40:6;
+let rel=[],warY=[];
+const both=(a,b)=>`${RACES[a].n} und ${RACES[b].n}`,feel=(a,b,d)=>{if(a!==b)rel[wk(a,b)]=cl((rel[wk(a,b)]||0)+d,-100,100)};
+function pact(a,b,s,why){const k=wk(a,b),o=war[k]||0;if(o===s)return;war[k]=s;warY[k]=0;
+ if(s===1){feel(a,b,-30);say(why||`${both(a,b)} ziehen in den Krieg.`);sfx('horn');
+  for(let x=0;x<4;x++)for(const [m,f] of [[a,b],[b,a]])if(x!==a&&x!==b&&war[wk(m,x)]===3&&war[wk(f,x)]!==3&&war[wk(f,x)]!==1&&count[x])pact(x,f,1,`${RACES[x].n} stehen ihren Verbündeten bei: Krieg gegen die ${RACES[f].n}.`)}
+ else{say(why||(o===1?`${both(a,b)} schließen Frieden.`:s===2?`${both(a,b)} unterzeichnen einen Handelsvertrag.`:s===3?`${both(a,b)} schmieden ein Bündnis.`:`${both(a,b)} kündigen ihre Verträge.`));sfx('treaty')}}
+function diplomacy(c){
+ const near={},L=[...vills.values()];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(L[i].r!==L[j].r&&Math.hypot(L[i].x-L[j].x,L[i].y-L[j].y)<20){const k=wk(L[i].r,L[j].r);near[k]=(near[k]||0)+1}
+ for(const [a,b] of PAIRS){if(!c[a]||!c[b])continue;const k=wk(a,b),s=war[k]||0;rel[k]??=MOOD0(a,b);warY[k]=(warY[k]||0)+1;
+  if(R()<.03){const d=R()<.55?-22:16;feel(a,b,d);if(s!==1&&year()>25)say(d<0?`Streit zwischen ${both(a,b)}.`:`${both(a,b)} feiern ein gemeinsames Fest.`)}
+  feel(a,b,(MOOD0(a,b)-rel[k])*.02+R()*5-2.5-Math.min(1.4,(near[k]||0)*.16));for(let x=0;x<4;x++)if(x!==a&&x!==b&&c[x]&&isWar(a,x)&&isWar(b,x))feel(a,b,1.3);
+  if(!$('auto').checked||year()<=25)continue;const q=rel[k];
+  if(s===1){if(warY[k]>12&&R()<.02+warY[k]*.002){const lose=c[a]<c[b]?a:b,win=lose===a?b:a;let g=0;for(const v of L)if(v.r===lose){const t=(v.gold||0)*.2;v.gold=(v.gold||0)-t;g+=t}const w=L.filter(v=>v.r===win);for(const v of w)v.gold=(v.gold||0)+g/w.length;
+     rel[k]=Math.max(q,-18);pact(a,b,0,`${both(a,b)} schließen Frieden.${g>=5&&w.length?` ${RACES[lose].n} zahlen ${Math.round(g)} Gold Tribut.`:''}`)}continue}
+  if(s===0&&q<-36&&R()<.08)pact(a,b,1);else if(s===0&&q>24&&R()<.14)pact(a,b,2);else if(s===2&&q>58&&R()<.1)pact(a,b,3);else if(s===2&&q<8&&R()<.25)pact(a,b,0);else if(s===3&&q<35&&R()<.25)pact(a,b,2,`${both(a,b)} lösen ihr Bündnis und bleiben Handelspartner.`);
+  else if(R()<.05){const [m,n]=R()<.5?[a,b]:[b,a],G=L.filter(v=>v.r===m).sort((x,y)=>(y.gold||0)-(x.gold||0))[0],T=L.filter(v=>v.r===n);if(G&&T.length&&G.gold>45){const t=pick(T);G.gold-=18;t.gold=(t.gold||0)+18;feel(a,b,11);say(`${G.nm} schickt den ${RACES[n].n} 18 Gold als Geschenk.`)}}}}
 // ---------- Wirtschaft ----------
 // Vier Güter. Der Preis steigt, wenn ein Dorf weniger hat, als es braucht. Jedes Volk stellt eigene Waren her.
 const GK=['food','wood','stone','goods'],GN=['Nahrung','Holz','Stein','Waren'],BASE=[1,1.4,2,6];
@@ -372,8 +410,8 @@ const gname=(k,r)=>k===3?CRAFT[r][0]:GN[k],wealth=v=>(v.gold||0)+GK.reduce((s,q,
 function deal(t){deals.unshift([year(),t]);deals.length>12&&deals.pop()}
 function sendTrader(v,free){let best=null,top=1;
  for(const t of vills.values()){if(t===v||isWar(v.r,t.r)||(t.gold||0)<6||Math.hypot(t.x-v.x,t.y-v.y)>80)continue;
-  for(let k=0;k<4;k++){const q=Math.min(20,((v[GK[k]]||0)-(k===0?v.pop*2:0))*.4);if(q<2)continue;const e=(price(t,k)-price(v,k))*Math.min(q,t.gold/price(t,k))/(1+Math.hypot(t.x-v.x,t.y-v.y)/15);if(e>top){top=e;best={t,k,q}}}}
- if(!best)return;const u=free.find(u=>u.job!=='trade'&&!u.sick);if(!u)return;v[GK[best.k]]-=best.q;u.job='trade';u.tv=best.t.id;u.cargo={k:best.k,q:best.q,r:v.r};u.purse=0;u.back=0;u.boat=1;u.go=2600}
+  for(let k=0;k<4;k++){const q=Math.min(15+15*(v.ship||0),((v[GK[k]]||0)-(k===0?v.pop*2:0))*.4);if(q<2)continue;const e=(price(t,k)-price(v,k))*Math.min(q,t.gold/price(t,k))/(1+Math.hypot(t.x-v.x,t.y-v.y)/15)*(t.r!==v.r&&war[wk(t.r,v.r)]>1?1.6:1);if(e>top){top=e;best={t,k,q}}}}
+ if(!best)return;const u=free.find(u=>u.job!=='trade'&&!u.sick);if(!u)return;v[GK[best.k]]-=best.q;u.job='trade';u.tv=best.t.id;u.cargo={k:best.k,q:best.q,r:v.r};u.purse=0;u.back=0;u.boat=1;u.ship=v.ship||0;u.go=2600}
 function unload(u,v){if(u.cargo)v[GK[u.cargo.k]]=(v[GK[u.cargo.k]]||0)+u.cargo.q;v.gold=(v.gold||0)+(u.purse||0);u.cargo=null;u.purse=0;u.job=''}
 function trade(u){const v=vills.get(u.v);if(!v){u.cargo=null;u.purse=0;u.job='';return}
  if(u.go--<=0){if(u.back)return unload(u,v);u.back=1;u.go=2600}
@@ -381,34 +419,35 @@ function trade(u){const v=vills.get(u.v);if(!v){u.cargo=null;u.purse=0;u.job='';
  if(Math.hypot(t.x+.5-u.x,t.y+.9-u.y)>1.2){move(u,t.x+.5,t.y+.9);return}
  if(u.back)return unload(u,v);
  const c=u.cargo;u.back=1;u.go=2600;if(!c)return;const p=price(t,c.k),q=Math.min(c.q,(t.gold||0)/p);
- if(q>.5){t.gold-=q*p;t[GK[c.k]]=(t[GK[c.k]]||0)+q;u.purse+=q*p;c.q-=q;dealN++;v.trades=(v.trades||0)+1;deal(`${v.nm} verkauft ${Math.round(q)} ${gname(c.k,c.r)} an ${t.nm} für ${Math.round(q*p)} Gold.`);if(fx.length<150)fx.push({k:'coin',x:u.x,y:u.y,t:0,m:18})}
+ if(q>.5){const ally=t.r===v.r||war[wk(t.r,v.r)]>1,fee=ally?0:q*p*.15;feel(t.r,v.r,1.6);t.gold+=fee;u.purse-=fee;sfx('coin',u.x,u.y);t.gold-=q*p;t[GK[c.k]]=(t[GK[c.k]]||0)+q;u.purse+=q*p;c.q-=q;dealN++;v.trades=(v.trades||0)+1;deal(`${v.nm} verkauft ${Math.round(q)} ${gname(c.k,c.r)} an ${t.nm} für ${Math.round(q*p)} Gold.`);if(fx.length<150)fx.push({k:'coin',x:u.x,y:u.y,t:0,m:18})}
  if(c.q<1){u.cargo=null;let b=-1,e=1.25;for(let k=0;k<4;k++){const z=price(v,k)/price(t,k);if(z>e&&(t[GK[k]]||0)>want(t,k)*.4){e=z;b=k}}
-  if(b>=0){const y=price(t,b),n=Math.min(20,t[GK[b]]*.35,u.purse*.7/y);if(n>=1){t[GK[b]]-=n;t.gold+=n*y;u.purse-=n*y;u.cargo={k:b,q:n,r:t.r}}}}}
+  if(b>=0){const y=price(t,b),n=Math.min(15+15*(u.ship||0),t[GK[b]]*.35,u.purse*.7/y);if(n>=1){t[GK[b]]-=n;t.gold+=n*y;u.purse-=n*y;u.cargo={k:b,q:n,r:t.r}}}}}
 function economy(v,mine,free,mk,tense){
  v.gold??=0;v.goods??=0;const use=Math.min(v.goods,v.pop*.04);v.goods-=use;v.glad=use>=v.pop*.035;v.gold+=v.pop*(v.glad?.13:.08);
  for(const b of blds){if(b.v!==v.id||b.dead||b.p<1)continue;
   if(b.t===0){const l=v.size>=15?2:v.size>=6?1:0;if(l>(b.l||0)){b.l=l;b.mx+=80;b.hp+=80;say(`${v.nm} wächst zur ${l===2?'Stadt':'Kleinstadt'}.`)}}
   else if(b.t===1&&(b.l||0)<2&&R()<.5){const l=b.l||0,c=14*(l+1);if(v.gold>c+8&&v.wood>=6&&(!l||v.stone>=4)){v.gold-=c;v.wood-=5;if(l)v.stone-=3;b.l=l+1;b.mx+=40;b.hp+=40}}}
  if(tense&&(v.arm||0)<2&&v.gold>60&&v.goods>8){v.gold-=40;v.goods-=8;v.arm=(v.arm||0)+1;deal(`${v.nm} kauft bessere Rüstungen für 40 Gold.`)}
+ const sl=v.ship||0;if(v.port&&sl<3){const [c,n,z]=[[22,0,2],[70,6,6],[150,14,14]][sl];if(v.gold>=c&&v.goods>=n&&v.size>=z&&v.wood>=10){v.gold-=c;v.goods-=n;v.wood-=10;v.ship=sl+1;say(`${v.nm} baut jetzt bessere Schiffe: ${SHIPS[sl+1]}.`)}}
  if(mk&&R()<.6&&mine.filter(u=>u.job==='trade').length<1+(v.pop>30))sendTrader(v,free)}
 // ---------- Einheiten und Dörfer ----------
 function spawn(r,x,y,age=18,v=0){const u={id:nid++,r,x,y,px:x,py:y,age,hp:RACES[r].hp,v,job:'',tx:x,ty:y,w:0,cd:0,left:0,nm:pick(NAMES[r]),kills:0,sick:0,boat:0,tv:0,side:R()<.5?1:-1,go:0,life:RACES[r].life*(.8+R()*.4),foe:null};units.push(u);return u}
-function addB(x,y,t,r,v,done){const b={x,y,t,r,v,p:done?1:0,l:0,hp:[260,90,40,180,110,120][t]*(r===3?1.4:1)};b.mx=b.hp;blds.push(b);B[id(x,y)]=b;if(tr[id(x,y)]){tr[id(x,y)]=0;mark(id(x,y))}return b}
+function addB(x,y,t,r,v,done){const b={x,y,t,r,v,p:done?1:0,l:0,hp:[260,90,40,180,110,120,130][t]*(r===3?1.4:1)};b.mx=b.hp;blds.push(b);B[id(x,y)]=b;if(tr[id(x,y)]){tr[id(x,y)]=0;mark(id(x,y))}return b}
 function newName(q){let n;for(let k=0;k<12;k++){n=pick(q.pre)+pick(q.suf);if(![...vills.values()].some(v=>v.nm===n))break}return n}
-function found(u){const x=u.x|0,y=u.y|0,q=RACES[u.r],v={id:nid++,r:u.r,x,y,nm:newName(q),food:45,wood:24,stone:4,goods:0,gold:12,pop:1,born:year()};vills.set(v.id,v);addB(x,y,0,u.r,v.id,true);u.v=v.id;u.job='';if(year()>0||tick>0)say(`${q.n} gründen ${v.nm}.`);return v}
+function found(u){sfx('bell',u.x,u.y);const x=u.x|0,y=u.y|0,q=RACES[u.r],v={id:nid++,r:u.r,x,y,nm:newName(q),food:45,wood:24,stone:4,goods:0,gold:12,pop:1,born:year()};vills.set(v.id,v);addB(x,y,0,u.r,v.id,true);u.v=v.id;u.job='';if(year()>0||tick>0)say(`${q.n} gründen ${v.nm}.`);return v}
 function nearV(x,y,r,d,f){let b=null;for(const v of vills.values()){if(f?!f(v):v.r!==r)continue;const e=Math.hypot(v.x-x,v.y-y);if(e<d){d=e;b=v}}return b}
-function killB(b){b.dead=1;B[id(b.x,b.y)]=null;fx.push({k:'puff',x:b.x+.5,y:b.y+.5,t:0,m:14})}
+function killB(b){sfx('crash',b.x,b.y);b.dead=1;B[id(b.x,b.y)]=null;fx.push({k:'puff',x:b.x+.5,y:b.y+.5,t:0,m:14})}
 function hurtB(b,d,r=-1){if(b.dead)return;b.hp-=d;if(b.hp>0)return;const v=vills.get(b.v);
- if(b.t===0&&v){if(r>=0&&r!==v.r){v.orig??=v.r;v.won=year();say(`${RACES[r].n} erobern ${v.nm} von den ${RACES[v.r].n}.`);const old=v.id;for(const u of units)if(u.v===old){u.v=0;u.job=''}v.r=r;v.food=Math.max(v.food,20);b.hp=b.mx*.7;for(const c of blds)if(c.v===old)c.r=r;for(const u of units)if(u.job==='raid'&&u.tv===old&&u.r===r){u.v=old;u.job='';u.tv=0;u.boat=0}return}
+ if(b.t===0&&v){if(r>=0&&r!==v.r){feel(v.r,r,-10);sfx('crash',v.x,v.y);v.orig??=v.r;v.won=year();say(`${RACES[r].n} erobern ${v.nm} von den ${RACES[v.r].n}.`);const old=v.id;for(const u of units)if(u.v===old){u.v=0;u.job=''}v.r=r;v.food=Math.max(v.food,20);b.hp=b.mx*.7;for(const c of blds)if(c.v===old)c.r=r;for(const u of units)if(u.job==='raid'&&u.tv===old&&u.r===r){u.v=old;u.job='';u.tv=0;u.boat=0}return}
   say(`${v.nm} ist untergegangen.`);vills.delete(v.id);for(const u of units)if(u.v===v.id)u.v=0;for(const c of blds)if(c.v===v.id&&c!==b&&!c.dead)killB(c)}
  killB(b)}
-function hurt(u,d,by){u.hp-=d;if(u.hp<=0&&!u.dead){u.dead=1;if(by&&u.job==='trade'&&(u.cargo||u.purse)){const w=vills.get(by.v);if(w){const g=u.purse||0;unload(u,w);deal(`Überfall! ${w.nm} raubt einen Händler aus${g>=1?` und erbeutet ${Math.round(g)} Gold`:''}.`)}}if(by&&by.kills!=null){by.kills++;if(by.kills===10)say(`${by.nm} (${RACES[by.r].s}) wird zur Legende: 10 Siege.`)}if(fx.length<150)fx.push({k:'soul',x:u.x,y:u.y,t:0,m:14,c:RACES[u.r].c})}}
+function hurt(u,d,by){if(by&&u.boat&&u.ship&&h[id(u.x,u.y)]<SEA)d*=1-.15*u.ship;u.hp-=d;if(u.hp<=0&&!u.dead){u.dead=1;if(by&&u.job==='trade'&&(u.cargo||u.purse)){const w=vills.get(by.v);if(w){const g=u.purse||0;unload(u,w);feel(u.r,by.r,-4);deal(`Überfall! ${w.nm} raubt einen Händler aus${g>=1?` und erbeutet ${Math.round(g)} Gold`:''}.`)}}if(by&&by.kills!=null){by.kills++;if(by.kills===10)say(`${by.nm} (${RACES[by.r].s}) wird zur Legende: 10 Siege.`)}if(fx.length<150)fx.push({k:'soul',x:u.x,y:u.y,t:0,m:14,c:RACES[u.r].c})}}
 let grid=[];const GW=W>>3,GH=(H>>3)+1;
 function regrid(){for(let i=0;i<GW*GH;i++)grid[i]?grid[i].length=0:grid[i]=[];for(const u of units)grid[(u.y>>3)*GW+(u.x>>3)].push(u)}
 function around(x,y,d,f){const a=Math.max(0,x-d>>3),b=Math.min(GW-1,x+d>>3),c=Math.max(0,y-d>>3),e=Math.min(GH-1,y+d>>3);for(let j=c;j<=e;j++)for(let i=a;i<=b;i++)for(const u of grid[j*GW+i]){if(u.dead)continue;const q=Math.hypot(u.x-x,u.y-y);if(q<=d)f(u,q)}}
 function pass(u,x,y){if(x<.2||y<.2||x>=W-.2||y>=H-.2)return false;const i=id(x,y);if(gr[i]===2&&u.r!==2&&gr[id(u.x,u.y)]!==2)return false;return h[i]>=SEA||u.boat||h[id(u.x,u.y)]<SEA}
 function move(u,x,y){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(d<.12)return true;const i=id(u.x,u.y);
- let s=RACES[u.r].spd*(h[i]<SEA?1.5:h[i]>.7&&u.r!==3?.6:1)*(u.age<14?.8:u.job==='trade'?1.8:1);s=Math.min(s,d);let a=Math.atan2(dy,dx);
+ let s=RACES[u.r].spd*(h[i]<SEA?SHIPV[u.boat?u.ship||0:0]:h[i]>.7&&u.r!==3?.6:1)*(u.age<ADULT?.85:u.job==='trade'?1.8:1);s=Math.min(s,d);let a=Math.atan2(dy,dx);
  for(const o of [0,.7,1.4,2.1]){const A=a+o*u.side,X=u.x+Math.cos(A)*s,Y=u.y+Math.sin(A)*s;if(pass(u,X,Y)){if(Math.abs(X-u.x)>.01)u.left=X<u.x?1:0;u.x=X;u.y=Y;return d<.3}}
  u.side=-u.side;return false}
 function spot(u,v,d,f){const c=comp[id(u.x,u.y)];for(let k=0;k<30;k++){const x=v.x+ri(d*2+1)-d,y=v.y+ri(d*2+1)-d;if(inb(x,y)&&comp[id(x,y)]===c&&gr[id(x,y)]!==2&&f(id(x,y)))return[x,y]}return null}
@@ -419,7 +458,7 @@ function think(u){
   if(v&&v.pop<70){u.v=v.id;v.pop++;return}
   if(u.age>=16&&canBuild(id(u.x,u.y))&&!nearV(u.x,u.y,0,8,()=>true)){found(u);return}
   const p=[cl(u.x+ri(17)-8,0,W-1),cl(u.y+ri(17)-8,0,H-1)];return task(u,'walk',p,5)}
- if(u.age<14)return task(u,'walk',spot(u,v,4,i=>!B[i])||[v.x,v.y],20);
+ if(u.age<ADULT)return task(u,'play',spot(u,v,4,i=>!B[i])||[v.x,v.y],20);
  const open=blds.length&&v.site&&!v.site.dead&&v.site.p<1?v.site:null;
  if(open&&R()<.55)return task(u,'build',[open.x,open.y],25);
  const nf=v.food<v.pop*3?3:.8,nw=v.wood<30?1.4:.15,ns=v.stone<20?.6:.08,cr=CRAFT[u.r],nc=v.shop&&!v.shop.dead&&(v.goods||0)<v.pop*.8+12&&v[cr[1]]>cr[2]*3+(cr[1]==='food'?v.pop*2:0)?.9:0;let q=R()*(nf+nw+ns+nc+.35),p;
@@ -433,7 +472,7 @@ function finish(u){const v=vills.get(u.v),i=id(u.x,u.y),j=u.job;u.job='';if(!v)r
  if(j==='wood'&&tr[i]){v.wood+=5;if(u.r!==1&&R()<.6){tr[i]--;mark(i)}}
  if(j==='craft'){const c=CRAFT[v.r];if(v[c[1]]>=c[2]){v[c[1]]-=c[2];v.goods=(v.goods||0)+2}}
  if(j==='stone')v.stone+=u.r===3?6:3;
- if(j==='build'&&v.site){v.site.p=Math.min(1,v.site.p+.3)}
+ if(j==='build'&&v.site){sfx('knock',u.x,u.y);v.site.p=Math.min(1,v.site.p+.3)}
  if(u.r===1&&R()<.12&&!tr[i]&&!B[i]&&h[i]>.45&&h[i]<.74){tr[i]=1;mark(i)}}
 function live(u){
  const q=RACES[u.r],i=id(u.x,u.y);u.px=u.x;u.py=u.y;u.age+=1/YT;
@@ -442,9 +481,9 @@ function live(u){
  if(h[i]<SEA&&!u.boat)hurt(u,1.2);
  if(u.sick){hurt(u,.11);u.sick--;if((tick+u.id)%20===0)around(u.x,u.y,1.6,o=>{if(!o.sick&&o.imm!==1&&R()<.13)o.sick=500});if(!u.sick)u.imm=1}else if(u.hp<q.hp)u.hp+=.04;
  if(u.dead)return;if(u.cd>0)u.cd--;
- if((tick+u.id)%6===0){u.foe=null;if(u.age>=14){let bd=u.job==='raid'?6:u.job==='trade'?1.5:u.boat?3:5.5;around(u.x,u.y,bd,(o,d)=>{if(d<bd&&isWar(u.r,o.r)){bd=d;u.foe=o}})}}
+ if((tick+u.id)%6===0){u.foe=null;if(u.age<ADULT){const v=vills.get(u.v);if(v&&u.job!=='hide'){let e=false;around(u.x,u.y,5,o=>{if(o.age>=ADULT&&isWar(u.r,o.r))e=true});if(e)task(u,'hide',[v.x,v.y],40)}}else{let bd=u.job==='raid'?6:u.job==='trade'?1.5:u.boat?3:5.5;around(u.x,u.y,bd,(o,d)=>{if(d<bd&&o.age>=ADULT&&isWar(u.r,o.r)){bd=d;u.foe=o}})}}
  const f=u.foe;
- if(f&&!f.dead){const d=Math.hypot(f.x-u.x,f.y-u.y);if(d<=q.rng){if(!u.cd){u.cd=11;u.left=f.x<u.x?1:0;hurt(f,q.dmg*(.7+R()*.6)*(1+.12*(vills.get(u.v)?.arm||0)),u);if(u.r===1&&fx.length<200)fx.push({k:'arrow',x:u.x,y:u.y,X:f.x,Y:f.y,t:0,m:4})}}else move(u,f.x,f.y);return}
+ if(f&&!f.dead){const d=Math.hypot(f.x-u.x,f.y-u.y);if(d<=q.rng){if(!u.cd){u.cd=11;u.left=f.x<u.x?1:0;sfx(u.r===1?'arrow':'sword',u.x,u.y);hurt(f,q.dmg*(.7+R()*.6)*(1+.12*(vills.get(u.v)?.arm||0)),u);if(u.r===1&&fx.length<200)fx.push({k:'arrow',x:u.x,y:u.y,X:f.x,Y:f.y,t:0,m:4})}}else move(u,f.x,f.y);return}
  if(!u.job)return think(u);
  if(u.job==='raid'){const v=vills.get(u.tv);if(!v||!isWar(u.r,v.r)){u.job='home';const e=vills.get(u.v);if(e){u.tx=e.x+.5;u.ty=e.y+.5}u.go=900;return}
   if(!u.go--){u.job='';return}
@@ -454,24 +493,26 @@ function live(u){
  if(u.go--<=0){u.job='';return}
  if(move(u,u.tx,u.ty)){if(u.job==='settle'){const v=nearV(u.x,u.y,u.r,6);u.job='';if(v)u.v=v.id;else if(canBuild(id(u.x,u.y)))found(u);return}
   if(u.w-->0)return;finish(u)}}
+const wet=i=>{const x=i%W,y=i/W|0;for(let d=0;d<4;d++){const X=x+D8[d][0],Y=y+D8[d][1];if(inb(X,Y)&&h[id(X,Y)]<SEA)return true}return false};
+function coast(v){const c=comp[id(v.x,v.y)];for(let k=0;k<70;k++){const x=v.x+ri(19)-9,y=v.y+ri(19)-9;if(!inb(x,y))continue;const i=id(x,y);if(h[i]>=SEA&&h[i]<.7&&!B[i]&&gr[i]!==2&&!fire[i]&&comp[i]===c&&wet(i))return[x,y]}return null}
 function village(v){
- let homes=0,farms=[],tow=0,mk=null,shop=null,open=null;const mine=[];for(const b of blds)if(b.v===v.id&&!b.dead){if(b.p<1){open=b;continue}if(b.t===0)homes+=7;if(b.t===1)homes+=5;if(b.t===2)farms.push(b);if(b.t===3)tow++;if(b.t===4)mk=b;if(b.t===5)shop=b;if(b.t===1)homes+=b.l||0;if(b.hp<b.mx)b.hp=Math.min(b.mx,b.hp+3)}
- v.farms=farms.length?farms:null;v.site=open;let nh=0;for(const b of blds)if(b.v===v.id&&b.t===1&&b.p>=1&&!b.dead)nh++;v.shop=shop;v.size=nh+farms.length*.5+tow;let kids=0;for(const u of units)if(u.v===v.id&&!u.dead){mine.push(u);if(u.age<14)kids++}
- v.pop=mine.length;if(!v.pop){v.empty=(v.empty||0)+1;if(v.empty>8){const c=blds.find(b=>b.v===v.id&&b.t===0&&!b.dead);if(c){say(`${v.nm} liegt verlassen.`);vills.delete(v.id);for(const b of blds)if(b.v===v.id&&!b.dead)killB(b)}}return}v.empty=0;
+ let homes=0,farms=[],tow=0,mk=null,shop=null,port=null,open=null;const mine=[];for(const b of blds)if(b.v===v.id&&!b.dead){if(b.p<1){open=b;continue}if(b.t===0)homes+=7;if(b.t===1)homes+=5;if(b.t===2)farms.push(b);if(b.t===3)tow++;if(b.t===4)mk=b;if(b.t===5)shop=b;if(b.t===6)port=b;if(b.t===1)homes+=b.l||0;if(b.hp<b.mx)b.hp=Math.min(b.mx,b.hp+3)}
+ v.farms=farms.length?farms:null;v.site=open;let nh=0;for(const b of blds)if(b.v===v.id&&b.t===1&&b.p>=1&&!b.dead)nh++;v.shop=shop;v.port=!!port;v.size=nh+farms.length*.5+tow;let kids=0;for(const u of units)if(u.v===v.id&&!u.dead){mine.push(u);if(u.age<ADULT)kids++}
+ v.pop=mine.length;v.kids=kids;if(!v.pop){v.empty=(v.empty||0)+1;if(v.empty>8){const c=blds.find(b=>b.v===v.id&&b.t===0&&!b.dead);if(c){say(`${v.nm} liegt verlassen.`);vills.delete(v.id);for(const b of blds)if(b.v===v.id&&!b.dead)killB(b)}}return}v.empty=0;
  v.food-=v.pop*.8;if(v.food<0){v.food=0;for(const u of mine)if(R()<.4)hurt(u,14)}
  v.food=Math.min(v.food,v.pop*12+60);
  const q=RACES[v.r],ad=mine.filter(u=>u.age>=16);
- if(v.pop<homes&&v.food>v.pop*1.2&&ad.length>1){const ex=ad.length*q.birth*(v.pop<18?1.8:1)*(v.glad?1.12:1)*cl(1.3-count[v.r]/380,0,1);let n=ex|0;if(R()<ex-n)n++;while(n--)spawn(v.r,v.x+.5+R()-.5,v.y+.8,0,v.id)}
+ if(v.pop<homes&&v.food>v.pop*1.2&&ad.length>1){const ex=ad.length*q.birth*(v.pop<16?1.7:1)*(v.glad?1.12:1)*cl(1.3-count[v.r]/380,0,1);let n=ex|0;if(R()<ex-n)n++;while(n--)spawn(v.r,v.x+.5+R()-.5,v.y+.8,0,v.id)}
  const tense=[0,1,2,3].some(r=>isWar(v.r,r));
- if(!open){let t=-1;if(v.pop>homes-4&&nh<13&&v.wood>=8)t=1;else if(farms.length<v.pop/7&&v.wood>=4)t=2;else if(!mk&&nh>=2&&v.wood>=12)t=4;else if(!shop&&nh>=3&&v.wood>=12)t=5;else if(tow<nh/(tense?4:7)&&v.stone>=10)t=3;
+ if(!open){let t=-1;if(v.pop>homes-4&&nh<13&&v.wood>=8)t=1;else if(farms.length<v.pop/7&&v.wood>=4)t=2;else if(!mk&&nh>=2&&v.wood>=12)t=4;else if(!shop&&nh>=3&&v.wood>=12)t=5;else if(!port&&nh>=2&&v.wood>=14&&R()<.7&&(t=coast(v))){v.site=addB(t[0],t[1],6,v.r,v.id);v.wood-=14;t=-1}else if((t=-1,tow<nh/(tense?4:7)&&v.stone>=10))t=3;
   if(t>0){const d=2+Math.sqrt(nh+farms.length+tow)*1.25|0,c=comp[id(v.x,v.y)];for(let k=0;k<25;k++){const x=v.x+ri(d*2+1)-d,y=v.y+ri(d*2+1)-d;if(inb(x,y)&&canBuild(id(x,y))&&comp[id(x,y)]===c&&!(inb(x,y-1)&&B[id(x,y-1)])&&!(inb(x,y+1)&&B[id(x,y+1)])){v.site=addB(x,y,t,v.r,v.id);if(t===3)v.stone-=10;else v.wood-=[0,8,4,0,12,10][t];break}}}}
  if(v.r===2)for(let k=0;k<3;k++){const x=v.x+ri(13)-6,y=v.y+ri(13)-6;if(inb(x,y)&&h[id(x,y)]>.43&&gr[id(x,y)]!==2&&Math.hypot(x-v.x,y-v.y)<6.5&&gr[id(x,y)]!==3){gr[id(x,y)]=3;mark(id(x,y))}}
  let own=0;for(const o of vills.values())if(o.r===v.r)own++;
  const free=ad.filter(u=>u.job!=='raid'&&u.job!=='settle'&&u.job!=='trade');
  economy(v,mine,free,mk,tense);
  if(v.pop>20&&own<12&&free.length>10&&R()<.13){for(let k=0;k<60;k++){const x=v.x+ri(91)-45,y=v.y+ri(91)-45;if(!inb(x,y)||!canBuild(id(x,y))||nearV(x,y,0,11,()=>true))continue;if(k<40&&like(v.r,x,y,4)<.25)continue;
-   for(const u of free.filter(u=>u.job!=='trade').slice(0,6)){u.v=0;u.boat=1;task(u,'settle',[x,y],0);u.go=1800}v.pop-=6;return}}
- if(free.length>=15&&R()<.16){const e=nearV(v.x,v.y,0,75,o=>isWar(v.r,o.r));if(e){const n=free.length*.6|0;for(const u of free.filter(u=>u.job!=='trade').slice(0,n)){u.job='raid';u.tv=e.id;u.boat=1;u.go=1700}say(`${v.nm} schickt ${n} Krieger gegen ${e.nm}.`)}}}
+   for(const u of free.filter(u=>u.job!=='trade').slice(0,6)){u.v=0;u.boat=1;u.ship=v.ship||0;task(u,'settle',[x,y],0);u.go=1800}v.pop-=6;return}}
+ if(free.length>=15&&R()<.16){const e=nearV(v.x,v.y,0,75,o=>isWar(v.r,o.r));if(e){const n=free.length*.6|0;for(const u of free.filter(u=>u.job!=='trade').slice(0,n)){u.job='raid';u.tv=e.id;u.boat=1;u.ship=v.ship||0;u.go=1700}feel(v.r,e.r,-2);say(`${v.nm} schickt ${n} Krieger gegen ${e.nm}.`)}}}
 // ---------- Naturgewalten ----------
 function ignite(i){if(fire[i]||h[i]<SEA||gr[i]===2)return;fire[i]=30+ri(30);fires.add(i)}
 function setH(i,v){landV++;h[i]=cl(v,.05,.99);compDirty=true;mark(i);if(h[i]<SEA){tr[i]=0;fire[i]=0;fires.delete(i);gr[i]=0;lavas.delete(i);if(B[i])hurtB(B[i],1e5)}}
@@ -486,24 +527,24 @@ function nature(){
   if(R()<.05){const d=pick(D8),X=x+d[0],Y=y+d[1],j=Y*W+X;if(inb(X,Y)&&(tr[j]||B[j]&&R()<.4))ignite(j)}
   if(!fire[i]||h[i]<SEA){fire[i]=0;fires.delete(i);if(h[i]>=SEA&&gr[i]!==2){tr[i]=0;gr[i]=gr[i]===3?3:1;mark(i)}}}
  for(const i of lavas){if(--lava[i]<=0||gr[i]!==2){lavas.delete(i);if(gr[i]===2){gr[i]=1;mark(i)}continue}const d=pick(D8),x=i%W+d[0],y=(i/W|0)+d[1],j=y*W+x;if(!inb(x,y))continue;if(tr[j]||B[j]&&B[j].r!==2)R()<.1&&ignite(j)}
- volc=volc.filter(v=>{if(v.t%2===0){let i=id(v.x,v.y);for(let k=0;k<v.t%17+3;k++){let b=i,m=9;for(const d of D8){const x=i%W+d[0],y=(i/W|0)+d[1];if(!inb(x,y))continue;const j=y*W+x,s=h[j]+R()*.07;if(s<m){m=s;b=j}}pour(i);i=b;if(h[i]<SEA){pour(i);break}}}if(v.t%12===0)fx.push({k:'smoke',x:v.x+.5,y:v.y,t:0,m:40});return--v.t>0});
+ volc=volc.filter(v=>{if(v.t%2===0){let i=id(v.x,v.y);for(let k=0;k<v.t%17+3;k++){let b=i,m=9;for(const d of D8){const x=i%W+d[0],y=(i/W|0)+d[1];if(!inb(x,y))continue;const j=y*W+x,s=h[j]+R()*.07;if(s<m){m=s;b=j}}pour(i);i=b;if(h[i]<SEA){pour(i);break}}}if(v.t%12===0)sfx('rumble',v.x,v.y),fx.push({k:'smoke',x:v.x+.5,y:v.y,t:0,m:40});return--v.t>0});
  tors=tors.filter(t=>{t.a+=(R()-.5)*.6;t.px=t.x;t.py=t.y;t.x=cl(t.x+Math.cos(t.a)*.14,1,W-2);t.y=cl(t.y+Math.sin(t.a)*.14,1,H-2);if(t.x<2||t.y<2||t.x>W-3||t.y>H-3)t.a+=2;around(t.x,t.y,1.8,u=>{hurt(u,2.5);u.x=cl(u.x+(R()-.5)*1.2,1,W-2);u.y=cl(u.y+(R()-.5)*1.2,1,H-2)});disc(t.x,t.y,1.6,i=>{if(B[i])hurtB(B[i],3);if(tr[i]&&R()<.06){tr[i]=0;mark(i)}});return--t.t>0});
  drags=drags.filter(d=>{d.px=d.x;d.py=d.y;const e=Math.hypot(d.tx-d.x,d.ty-d.y);if(e<1.5||!d.go--){const v=vills.size&&R()<.75?pick([...vills.values()]):{x:ri(W),y:ri(H)};d.tx=cl(v.x+ri(9)-4,3,W-4);d.ty=cl(v.y+ri(9)-4,3,H-4);d.go=500}else{d.x+=(d.tx-d.x)/e*.16;d.y+=(d.ty-d.y)/e*.16;d.left=d.tx<d.x}
-  if(tick%14===0&&B[id(d.x,d.y)]||tick%60===0&&h[id(d.x,d.y)]>SEA){disc(d.x,d.y+.5,1.3,i=>ignite(i));fx.push({k:'breath',x:d.x+(d.left?-1:1),y:d.y,t:0,m:8})}
-  if(tick%11===0)around(d.x,d.y,3.5,u=>{if(u.age>14)d.hp-=RACES[u.r].dmg*.35});
+  if(tick%14===0&&B[id(d.x,d.y)]||tick%60===0&&h[id(d.x,d.y)]>SEA){disc(d.x,d.y+.5,1.3,i=>ignite(i));sfx('roar',d.x,d.y);fx.push({k:'breath',x:d.x+(d.left?-1:1),y:d.y,t:0,m:8})}
+  if(tick%11===0)around(d.x,d.y,3.5,u=>{if(u.age>=ADULT)d.hp-=RACES[u.r].dmg*.35});
   if(d.hp<=0){say('Der Drache ist erlegt!');fx.push({k:'puff',x:d.x,y:d.y,t:0,m:20,z:3});return false}if(--d.t<=0){say('Der Drache zieht weiter.');return false}return true});
- for(const f of fx)if(f.k==='meteor'&&f.t===f.m-1){blast(f.x,f.y,f.r+1,190);disc(f.x,f.y,f.r,(i,d)=>{const q=d/f.r;setH(i,h[i]-(q<.7?.13*(1-q):-.03));if(h[i]>=SEA){gr[i]=1;tr[i]=0;if(R()<.35)ignite(i)}});fx.push({k:'boom',x:f.x,y:f.y,t:0,m:14,r:f.r+2});shake=8}
+ for(const f of fx)if(f.k==='meteor'&&f.t===f.m-1){blast(f.x,f.y,f.r+1,190);disc(f.x,f.y,f.r,(i,d)=>{const q=d/f.r;setH(i,h[i]-(q<.7?.13*(1-q):-.03));if(h[i]>=SEA){gr[i]=1;tr[i]=0;if(R()<.35)ignite(i)}});sfx('boom',f.x,f.y);fx.push({k:'boom',x:f.x,y:f.y,t:0,m:14,r:f.r+2});shake=8}
  fx=fx.filter(f=>++f.t<=f.m)}
 let count=[0,0,0,0],shake=0;const ext=[0,0,0,0];
 function step(){
  tick++;if(compDirty&&tick%20===0)components();
  regrid();for(const u of units)if(!u.dead)live(u);
  nature();
- if(tick%8===0)for(const b of blds)if(b.t===3&&b.p>=1&&!b.dead){let best=null,bd=6;around(b.x+.5,b.y+.5,6,(o,d)=>{if(d<bd&&isWar(b.r,o.r)){bd=d;best=o}});if(best){hurt(best,13);fx.push({k:'arrow',x:b.x+.5,y:b.y-.4,X:best.x,Y:best.y,t:0,m:4})}else for(const d of drags)if(Math.hypot(d.x-b.x,d.y-b.y)<6){d.hp-=14;fx.push({k:'arrow',x:b.x+.5,y:b.y-.4,X:d.x,Y:d.y,t:0,m:4})}}
+ if(tick%8===0)for(const b of blds)if(b.t===3&&b.p>=1&&!b.dead){let best=null,bd=6;around(b.x+.5,b.y+.5,6,(o,d)=>{if(d<bd&&o.age>=ADULT&&isWar(b.r,o.r)){bd=d;best=o}});if(best){hurt(best,13);fx.push({k:'arrow',x:b.x+.5,y:b.y-.4,X:best.x,Y:best.y,t:0,m:4})}else for(const d of drags)if(Math.hypot(d.x-b.x,d.y-b.y)<6){d.hp-=14;fx.push({k:'arrow',x:b.x+.5,y:b.y-.4,X:d.x,Y:d.y,t:0,m:4})}}
  units=units.filter(u=>!u.dead);if(tick%5===0)blds=blds.filter(b=>!b.dead);
  for(const v of [...vills.values()])if((tick+v.id*7)%YT===0)village(v);
  if(tick%YT===0){const c=[0,0,0,0];for(const u of units)c[u.r]++;for(let r=0;r<4;r++)if(!c[r]&&count[r])say(`Die ${RACES[r].n} sind ausgestorben.`);count=c;
-  if($('auto').checked&&year()>25)for(let a=0;a<4;a++)for(let b=a+1;b<4;b++)if(c[a]&&c[b]){const k=wk(a,b),dm=a===2||b===2;if(war[k]?R()<(dm?.004:.03):R()<(dm?.05:.006)){war[k]=war[k]?0:1;say(war[k]?`${RACES[a].n} und ${RACES[b].n} ziehen in den Krieg.`:`${RACES[a].n} und ${RACES[b].n} schließen Frieden.`)}}}}
+  diplomacy(c)}}
 // ---------- Werkzeuge ----------
 const I=s=>`<svg viewBox="0 0 40 40" aria-hidden="true">${s}</svg>`,dirt='<path d="M3 28 20 20 37 28 20 37Z" fill="#8a5a3c"/>';
 const TOOLS=[
@@ -527,7 +568,8 @@ const TOOLS=[
  ['dragon',3,'Drache','Brennt Dörfer nieder, bis ihn Krieger und Türme erlegen.']];
 const HTAR={water:.27,sand:.418,grass:.55,hill:.82};let tool='look',tab=0,brush=1,cur=null;
 const BR=[.6,2.5,5];
-function use(x,y,first){if(!inb(x,y))return;const r=BR[brush],i=id(x,y);regrid();
+const TSND={water:'splash',sand:'scoop',grass:'scoop',wood:'leaf',hill:'scoop',rain:'rain',bless:'treaty',youth:'treaty',bolt:'boom',fire:'fire',meteor:'whoosh',volcano:'rumble',quake:'rumble',storm:'whoosh',plague:'plague',dragon:'roar'};
+function use(x,y,first){if(!inb(x,y))return;if(TSND[tool])sfx(TSND[tool],x,y,1);else if(tool!=='look'&&first)sfx('pop',x,y,1);const r=BR[brush],i=id(x,y);regrid();
  if(tool==='look')return first&&inspect(x,y);
  if(tool in HTAR){disc(x,y,r,(j,d)=>{const e=HTAR[tool];if(tool==='hill'){setH(j,Math.max(h[j],e+.12*(1-d/(r+.1))-.1*(d/(r+.1))+(R()-.5)*.05))}else{setH(j,e+(R()-.5)*(tool==='grass'?.05:.015));gr[j]=0;if(tool==='grass')bio[j]=0;lavas.delete(j)}});return}
  if(tool==='wood')return disc(x,y,r,j=>{if(h[j]>.44&&h[j]<.8&&!B[j]&&gr[j]!==2&&R()<.5){tr[j]=Math.min(3,tr[j]+1);if(gr[j]===1)gr[j]=0;mark(j)}});
@@ -543,6 +585,59 @@ function use(x,y,first){if(!inb(x,y))return;const r=BR[brush],i=id(x,y);regrid()
  if(tool==='quake'){shake=16;const q=[4,7,11][brush];const a=R()*3;disc(x,y,q,(j,d)=>{const X=j%W-x,Y=(j/W|0)-y,l=Math.abs(X*Math.sin(a)-Y*Math.cos(a));setH(j,h[j]+(R()-.5)*.05-(l<1?.1:0));if(B[j])hurtB(B[j],50+R()*110)});around(x,y,q,u=>hurt(u,R()*50));say('Die Erde bebt.')}
  if(tool==='storm')tors.push({x,y,px:x,py:y,a:R()*7,t:360});
  if(tool==='dragon'){drags.push({x,y,px:x,py:y,tx:x,ty:y,hp:900,t:1600,go:0});say('Ein Drache erwacht.')}}
+// ---------- Musik und Geräusche ----------
+// Alles entsteht live im Browser. Die Musik wird laufend neu gespielt und richtet sich nach Krieg, Frieden und dem Volk im Bild.
+const snd={on:true,m:55,e:70};let quiet=false,ac=null,mus,eff,echo,seaG,hiss,beat=0,nextT=0,lead=4,mood=0;const lastS={};
+const vol=()=>{if(!ac)return;const t=ac.currentTime;mus.gain.setTargetAtTime(snd.on?(snd.m/100)**2*2:0,t,.1);eff.gain.setTargetAtTime(snd.on?(snd.e/100)**2*1.6:0,t,.05)};
+function wake(){
+ if(ac){if(ac.state==='suspended'&&!document.hidden)ac.resume();return}
+ const A=window.AudioContext||window.webkitAudioContext;if(!A||!snd.on)return;try{ac=new A()}catch{return}
+ const out=ac.createDynamicsCompressor();out.connect(ac.destination);mus=ac.createGain();eff=ac.createGain();mus.gain.value=eff.gain.value=0;mus.connect(out);eff.connect(out);
+ echo=ac.createDelay(1);echo.delayTime.value=.42;const fb=ac.createGain();fb.gain.value=.38;const lp=ac.createBiquadFilter();lp.frequency.value=1800;echo.connect(lp);lp.connect(fb);fb.connect(echo);lp.connect(mus);
+ hiss=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1;
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=hiss;s.loop=true;f.type='lowpass';f.frequency.value=420;seaG=ac.createGain();seaG.gain.value=0;s.connect(f);f.connect(seaG);seaG.connect(eff);s.start();
+ nextT=ac.currentTime+.3;vol();if(ac.state==='suspended')ac.resume()}
+function tone(f,type,t,len,v,dst,to,att=.008){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+att);a.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(a);a.connect(dst);o.start(t);o.stop(t+len+.05);return a}
+function noiz(t,len,v,type,f,to,dst,att=.005){const s=ac.createBufferSource(),q=ac.createBiquadFilter(),a=ac.createGain();s.buffer=hiss;s.loop=true;q.type=type;q.frequency.setValueAtTime(f,t);if(to)q.frequency.exponentialRampToValueAtTime(to,t+len);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+att);a.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(q);q.connect(a);a.connect(dst);s.start(t,R());s.stop(t+len+.05)}
+const FX={ // Abstand in Sekunden, dann der Klang
+ click:[.03,(t,d)=>tone(620,'triangle',t,.05,.12,d,420)],pop:[.05,(t,d)=>tone(300,'sine',t,.14,.35,d,760)],
+ sword:[.09,(t,d)=>{const f=1500+R()*900;tone(f,'square',t,.09,.05,d);tone(f*1.52,'triangle',t,.16,.09,d)}],arrow:[.1,(t,d)=>noiz(t,.13,.16,'bandpass',2600,900,d)],
+ knock:[.12,(t,d)=>{for(const k of [0,.13])tone(240+R()*60,'triangle',t+k,.07,.22,d,120)}],coin:[.18,(t,d)=>{tone(1318,'sine',t,.12,.13,d);tone(1760,'sine',t+.07,.3,.13,d)}],
+ bell:[.8,(t,d)=>{for(const [m,v] of [[1,.2],[2.02,.09],[2.98,.05]])tone(523*m,'sine',t,1.6,v,d)}],treaty:[.35,(t,d)=>[392,494,587,784].forEach((f,i)=>tone(f,'triangle',t+i*.08,.7,.13,d))],
+ horn:[1.5,(t,d)=>{for(const [f,k,l] of [[147,0,.5],[220,.45,1.1]])for(const x of [1,1.006])tone(f*x,'sawtooth',t+k,l,.09,d,0,.07)}],crash:[.2,(t,d)=>{noiz(t,.45,.4,'lowpass',900,150,d);tone(110,'triangle',t,.25,.25,d,50)}],
+ boom:[.15,(t,d)=>{noiz(t,1.3,.8,'lowpass',1400,60,d);tone(90,'sine',t,.9,.7,d,28)}],rumble:[.5,(t,d)=>noiz(t,1.4,.6,'lowpass',160,60,d,.2)],whoosh:[.4,(t,d)=>noiz(t,1.2,.35,'bandpass',300,1800,d,.6)],
+ splash:[.12,(t,d)=>noiz(t,.35,.28,'bandpass',900,350,d,.03)],scoop:[.12,(t,d)=>noiz(t,.18,.25,'lowpass',700,250,d,.02)],leaf:[.12,(t,d)=>noiz(t,.25,.14,'highpass',2500,4200,d,.05)],
+ rain:[.25,(t,d)=>noiz(t,.8,.16,'highpass',1800,2600,d,.15)],fire:[.16,(t,d)=>{for(let k=0;k<4;k++)noiz(t+R()*.25,.04,.25,'bandpass',1200+R()*1500,0,d)}],
+ plague:[.3,(t,d)=>{tone(196,'sawtooth',t,.6,.07,d,130);tone(208,'sawtooth',t,.6,.07,d,138)}],roar:[.9,(t,d)=>{tone(130,'sawtooth',t,1,.22,d,52,.1);noiz(t,1,.3,'bandpass',500,180,d,.12)}],
+ bird:[.5,(t,d)=>{const f=2200+R()*900;for(let k=0;k<2+ri(3);k++)tone(f+R()*300,'sine',t+k*.13,.09,.05,d,f*1.25)}]};
+// Ohne Ort immer hörbar, mit Ort leiser je weiter weg vom Bildausschnitt. own: vom Spieler ausgelöst
+function sfx(n,x,y,own){if(quiet||!ac||ac.state!=='running'||!snd.on||!snd.e)return;const t=ac.currentTime,[gap,play]=FX[n];if(t-(lastS[n]||-9)<gap)return;let v=1;
+ if(x!=null&&!own){const d=Math.hypot((x-view.x)*view.z/vw,(y-view.y)*view.z/vh);if(d>.8)return;v=(1-d*.8)*cl(view.z/26,.12,1)}
+ lastS[n]=t;const a=ac.createGain();a.gain.value=v;a.connect(eff);play(t+.005,a);setTimeout(()=>a.disconnect(),2600)}
+// Musik: vier Akkorde je Stimmung, Halbtöne über D. Eine Zufallsmelodie wandert über die Tonleiter.
+const HARM=[[[0,7,12,16],[9,16,21,24],[5,12,17,21],[7,14,19,23]],[[0,7,12,15],[8,15,20,24],[3,10,15,19],[7,14,19,22]]],SCALE=[[0,2,4,7,9,12,14,16,19,21,24],[0,3,5,7,10,12,15,17,19,22,24]],hz=n=>146.83*2**(n/12);
+let bar=0,shapeM=[];
+function lookMood(){let raid=0;for(const u of units)if(u.job==='raid')raid++;mood=raid>14?1:0;let b=0,m=1e9;for(const v of vills.values()){const d=Math.hypot(v.x-view.x,v.y-view.y);if(d<m){m=d;b=v.r}}return b}
+let folk=0;
+function playBeat(t,len){
+ const k=beat%8,H=HARM[mood][bar%4];
+ if(k===0){folk=lookMood();const C=HARM[mood][bar%4];for(const n of C)for(const x of [1,1.004]){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=mood?620:850;f.connect(mus);tone(hz(n)*x,'sawtooth',t,len*9,.028,f,0,len*2.5);setTimeout(()=>f.disconnect(),len*12000)}tone(hz(C[0]-12),'sine',t,len*7,.2,mus,0,.05);
+  if(bar%4===0||!shapeM.length)shapeM=Array.from({length:8},(_,i)=>i===0||R()<.52?ri(5)-2:null)}
+ if(k%2===0){const a=tone(hz(H[(k/2)%4]+12),'triangle',t,len*2.4,.085,mus);a.connect(echo)}
+ const s=shapeM[k];if(s!=null&&bar%8!==7){lead=cl(lead+s,1,10);let n=SCALE[mood][lead];if(k===0)n=H[1+ri(3)];
+  const f=hz(n+12),a=folk===0?tone(f,'triangle',t,len*2,.15,mus):folk===1?(tone(f*3,'sine',t,len*.8,.03,mus),tone(f,'sine',t,len*3.4,.15,mus)):folk===2?tone(f/2,'square',t,len*1.6,.05,mus,0,.03):tone(f/2,'sawtooth',t,len*2.2,.07,mus,0,.07);a.connect(echo)}
+ if(mood){if(k%2===0)tone(k%4===0?82:104,'sine',t,.32,k%4===0?.5:.3,mus,42);if(k===3||k===7)noiz(t,.08,.1,'bandpass',1700,0,mus)}else if(k===0&&bar%2===0)tone(78,'sine',t,.4,.2,mus,44);
+ beat++;if(k===7)bar++}
+setInterval(()=>{if(!ac||ac.state!=='running')return;const t=ac.currentTime;if(!snd.on||!snd.m)nextT=t+.2;else{if(nextT<t-.5)nextT=t+.1;while(nextT<t+.6){const len=mood?.31:.41;playBeat(nextT,len);nextT+=len}}
+ let w=0;for(let i=0;i<12;i++){const x=view.x+(R()-.5)*vw/view.z,y=view.y+(R()-.5)*vh/view.z;if(!inb(x,y)||h[id(x,y)]<SEA)w++}seaG.gain.setTargetAtTime(w/12*.1*(1+Math.sin(t*.7)*.4),t,.8);
+ if(w<9&&view.z>14&&!mood&&R()<.05)sfx('bird')},200);
+for(const e of ['pointerup','click','keydown'])addEventListener(e,wake,true);
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+function sndUI(){$('sO').checked=snd.on;$('sMu').value=snd.m;$('sEf').value=snd.e;$('sW').style.display=snd.on?'':'none';$('sM').style.display=snd.on?'none':'';vol()}
+$('sO').onchange=e=>{snd.on=e.target.checked;wake();sndUI()};$('sMu').oninput=e=>{snd.m=+e.target.value;vol()};$('sEf').oninput=e=>{snd.e=+e.target.value;vol();sfx('pop')};
+function sndPanel(o){$('snd').hidden=!o;$('bSnd').setAttribute('aria-expanded',o)}
+$('bSnd').onclick=()=>sndPanel($('snd').hidden);
+addEventListener('pointerdown',e=>{if(!$('snd').hidden&&!e.target.closest('#snd,#bSnd'))sndPanel(false)});
 // ---------- Ansicht ----------
 const map=$('map'),g=map.getContext('2d'),view={x:W/2,y:H/2,z:20};let vw=1,vh=1,dpr=1;const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const fit=()=>{const b=map.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);vw=b.width;vh=b.height;map.width=vw*dpr;map.height=vh*dpr;clampV()};
@@ -565,14 +660,14 @@ function draw(al,now){
  for(const u of units){const x=u.px+(u.x-u.px)*al,y=u.py+(u.y-u.py)*al;if(vis(x,y))L.push([y,u,1,x])}
  L.sort((a,b)=>a[0]-b[0]);const tiny=z<9;
  for(const [y,o,k,x] of L){
-  if(!k){const s=o.t===0?2.2+(o.l||0)*.3:o.t===2?1.05:o.t===4?1.9:1.6+(o.l||0)*.14,im=bimg(o),hg=s*84/64,X=o.x+.5-s/2,Y=o.t===2?o.y+1.02-hg:o.y+1.05-hg;if(o.p<1){g.globalAlpha=.45;g.drawImage(im,X,Y,s,hg);g.globalAlpha=1;const c=o.p;c&&g.drawImage(im,0,im.height*(1-c),im.width,im.height*c,X,Y+hg*(1-c),s,hg*c)}else g.drawImage(im,X,Y,s,hg);
+  if(!k){const s=o.t===0?2.2+(o.l||0)*.3:o.t===2?1.05:o.t===4||o.t===6?1.9:1.6+(o.l||0)*.14,im=bimg(o),hg=s*84/64,X=o.x+.5-s/2,Y=o.t===2?o.y+1.02-hg:o.y+1.05-hg;if(o.p<1){g.globalAlpha=.45;g.drawImage(im,X,Y,s,hg);g.globalAlpha=1;const c=o.p;c&&g.drawImage(im,0,im.height*(1-c),im.width,im.height*c,X,Y+hg*(1-c),s,hg*c)}else g.drawImage(im,X,Y,s,hg);
    if(o.hp<o.mx*.95&&o.p>=1&&!tiny){g.fillStyle='#331a35';g.fillRect(o.x,Y-.15,1,.13);g.fillStyle='#ff6b4a';g.fillRect(o.x,Y-.15,Math.max(0,o.hp/o.mx),.13)}continue}
   if(tiny){el(g,RACES[o.r].c,x,y,Math.max(.42,1.4/z));continue}
-  const sea=h[id(x,y)]<SEA,mv=Math.abs(o.x-o.px)+Math.abs(o.y-o.py)>.01,arm=o.job==='raid'||o.foe?1:0,s=(o.age<14?.55+o.age*.03:1)*.95,hg=s*1.2;
+  const sea=h[id(x,y)]<SEA,mv=Math.abs(o.x-o.px)+Math.abs(o.y-o.py)>.01,arm=o.job==='raid'||o.foe?1:0,kid=o.age<ADULT,s=(kid?.5+o.age*.028:1)*.95,hg=s*1.2;
   if(sel===o){g.strokeStyle='#fff';g.lineWidth=.1;g.beginPath();g.ellipse(x,y,.6,.3,0,0,7);g.stroke()}
-  g.save();g.translate(x,y);if(o.left)g.scale(-1,1);const im=fig(o.r,arm?5:o.job==='trade'?4:o.id%4,mv?(now/150+o.id|0)&1:0);if(o.job==='trade'&&!sea)g.drawImage(cart,-1.25,-.62,.95,.79);
-  if(sea&&o.boat){g.drawImage(im,-s/2,-hg-.2,s,hg);g.drawImage(boat,-.8,-1.05,1.6,1.33)}else g.drawImage(im,-s/2,-hg+.1,s,hg);
-  if(o.sick)el(g,'#8dc63f',0,-hg-.05,.13);
+  g.save();g.translate(x,y);if(o.left)g.scale(-1,1);const im=fig(o.r,kid?6+o.id%4:arm?5:o.job==='trade'?4:o.id%4,mv?(now/150+o.id|0)&1:0);if(o.job==='trade'&&!sea)g.drawImage(cart,-1.25,-.62,.95,.79);
+  if(sea&&o.boat){if((o.ship||0)<2)g.drawImage(im,-s/2,-hg-.2,s,hg);const L=o.ship||0,W2=[1.5,1.7,2.2,2.8][L],q=ship(o.r,L);g.drawImage(q,-W2/2,-W2*.72,W2,W2*64/72)}else g.drawImage(im,-s/2,-hg+.1,s,hg);
+  if(kid&&o.id%3===0&&!sea){el(g,RACES[(o.r+1)%4].c,.42,-.12-(mv&&!calm.matches?Math.abs(Math.sin(now/170+o.id))*.3:0),.13)}if(o.sick)el(g,'#8dc63f',0,-hg-.05,.13);
   g.restore()}
  for(const i of fires){const x=i%W+nz[i&4095]*.8,y=(i/W|0)+nz[i*3&4095]*.6;if(!vis(x,y))continue;const f=calm.matches?.8:.75+Math.sin(now/90+i)*.2;poly(g,'#ff6b4a',x+.1,y+.95,x+.25,y+.45,x+.5,y+.6-f,x+.75,y+.4,x+.9,y+.95);poly(g,'#ffd23f',x+.3,y+.95,x+.5,y+1-f*.8,x+.7,y+.95)}
  for(const t of tors){const x=t.px+(t.x-t.px)*al,y=t.py+(t.y-t.py)*al;for(let k=0;k<9;k++)el(g,'#d5e6e8b0',x+Math.sin(T*9+k*.8)*.25,y-k*.42,.25+k*.17,.16+k*.04)}
@@ -598,11 +693,11 @@ function drawFx(f,al){const p=cl((f.t+(speed?al:0))/f.m,0,1),q=1-p;g.globalAlpha
 // ---------- Oberfläche ----------
 let toastT=0;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
 function inspect(x,y){let b=null,bd=1.1;around(x,y+.4,2,(u,d)=>{if(d<bd){bd=d;b=u}});if(!b){const B2=[[0,0],[0,1],[1,0],[-1,0]].map(d=>inb(x+d[0],y+d[1])&&B[id(x+d[0],y+d[1])]).find(Boolean);b=B2?vills.get(B2.v):null}sel=b||{ground:id(x,y)};info()}
-const JOB={food:'sammelt Nahrung',wood:'holt Holz',stone:'bricht Stein',build:'baut',raid:'zieht in den Krieg',settle:'sucht eine neue Heimat',home:'kehrt heim',craft:'arbeitet in der Werkstatt',trade:'ist als Händler unterwegs',walk:'ist unterwegs'};
+const JOB={food:'sammelt Nahrung',wood:'holt Holz',stone:'bricht Stein',build:'baut',raid:'zieht in den Krieg',settle:'sucht eine neue Heimat',home:'kehrt heim',craft:'arbeitet in der Werkstatt',trade:'ist als Händler unterwegs',walk:'ist unterwegs',play:'spielt',hide:'läuft nach Hause in Sicherheit'};
 function info(){const s=sel;$('info').hidden=!s;if(!s)return;let t,p;
  if(s.ground!=null){const i=s.ground,v=h[i];t=gr[i]===2?'Lava':v<.3?'Tiefes Meer':v<SEA?'Flaches Wasser':tr[i]?'Wald':gr[i]===1?'Asche':gr[i]===3?'Verdorbener Boden':v<.44?'Strand':bio[i]===2&&v<.76?'Eis und Schnee':bio[i]===1&&v<.66?'Wüste':v<.66?'Wiese':v<.76?'Hügel':v<.92?'Berg':'Schneegipfel';p=fire[i]?'Hier brennt es.':v<SEA?'Nur Siedler und Krieger in Booten kommen hier durch.':v>=.84?'Zu steil zum Bauen.':gr[i]===2?'Tödlich für alle außer Dämonen.':'Hier kann gebaut werden.';const k=tOwn[i],o=k&&realms[k-1];if(terrOn&&o&&vills.has(o.id))p=`Gebiet der ${RACES[o.r].n}, gehört zu ${o.nm}${taken(o)?`, erobert von den ${RACES[o.orig].n}`:''}. `+p}
- else if(s.nm&&s.food!=null){if(!vills.has(s.id)){t=s.nm;p='Dieses Dorf gibt es nicht mehr.'}else{t=s.nm;const kd=s.size>=15?'Stadt':s.size>=6?'Kleinstadt':'Dorf';p=`${kd} der ${RACES[s.r].n}, gegründet im Jahr ${s.born}.${taken(s)?` Im Jahr ${s.won} von den ${RACES[s.orig].n} erobert.`:''} ${s.pop} Bewohner. Nahrung ${s.food|0}, Holz ${s.wood|0}, Stein ${s.stone|0}, ${CRAFT[s.r][0]} ${s.goods|0}. ${s.gold|0} Gold, ${s.trades||0} Verkäufe.${s.arm?` Rüstung Stufe ${s.arm}.`:''}`}}
- else{const v=vills.get(s.v);t=`${s.nm}, ${RACES[s.r].s}`;p=s.dead?`Mit ${s.age|0} Jahren verstorben. Siege: ${s.kills}.`:`${s.age|0} Jahre, ${v?'aus '+v.nm:'heimatlos'}. Leben ${Math.max(1,s.hp|0)} von ${RACES[s.r].hp}. ${s.foe?'Kämpft':s.job&&JOB[s.job]?s.nm+' '+JOB[s.job]:'Ruht'}.${s.kills?' Siege: '+s.kills+'.':''}${s.job==='trade'&&s.cargo?` Trägt ${Math.round(s.cargo.q)} ${gname(s.cargo.k,s.cargo.r)}.`:''}${s.sick?' Ist krank.':''}`}
+ else if(s.nm&&s.food!=null){if(!vills.has(s.id)){t=s.nm;p='Dieses Dorf gibt es nicht mehr.'}else{t=s.nm;const kd=s.size>=15?'Stadt':s.size>=6?'Kleinstadt':'Dorf';p=`${kd} der ${RACES[s.r].n}, gegründet im Jahr ${s.born}.${taken(s)?` Im Jahr ${s.won} von den ${RACES[s.orig].n} erobert.`:''} ${s.pop} Bewohner, davon ${s.kids||0} Kinder. Nahrung ${s.food|0}, Holz ${s.wood|0}, Stein ${s.stone|0}, ${CRAFT[s.r][0]} ${s.goods|0}. ${s.gold|0} Gold, ${s.trades||0} Verkäufe.${s.port?` Hafen, Schiffe: ${SHIPS[s.ship||0]}.`:''}${s.arm?` Rüstung Stufe ${s.arm}.`:''}`}}
+ else{const v=vills.get(s.v);t=`${s.nm}, ${RACES[s.r].s}${s.age<ADULT?' (Kind)':''}`;p=s.dead?`Mit ${s.age|0} Jahren verstorben. Siege: ${s.kills}.`:`${s.age|0} Jahre, ${v?'aus '+v.nm:'heimatlos'}. Leben ${Math.max(1,s.hp|0)} von ${RACES[s.r].hp}. ${s.foe?'Kämpft':s.job&&JOB[s.job]?s.nm+' '+JOB[s.job]:'Ruht'}.${s.kills?' Siege: '+s.kills+'.':''}${!s.dead&&s.boat&&h[id(s.x,s.y)]<SEA?` Fährt mit: ${SHIPS[s.ship||0]}.`:''}${s.job==='trade'&&s.cargo?` Trägt ${Math.round(s.cargo.q)} ${gname(s.cargo.k,s.cargo.r)}.`:''}${s.sick?' Ist krank.':''}`}
  if($('iT').textContent!==t)$('iT').textContent=t;if($('iP').textContent!==p)$('iP').textContent=p}
 $('iX').onclick=()=>{sel=null;info()};
 const SP=[0,1,2,3,5,10];
@@ -621,19 +716,22 @@ $('size').onclick=e=>{const b=e.target.closest('button');if(b){brush=+b.dataset.
 $('tools').onclick=e=>{const b=e.target.closest('button');if(!b)return;tool=b.dataset.k;for(const c of $('tools').children)c.setAttribute('aria-pressed',c===b);$('desc').textContent=TOOLS.find(t=>t[0]===tool)[3];map.style.cursor=tool==='look'?'grab':'crosshair'};
 $('races').innerHTML=RACES.map((q,r)=>`<div class="race"><span>${q.n}, <span id="v${r}"></span></span><b id="c${r}"></b><div class="bar"><i id="b${r}" style="background:${q.c}"></i></div></div>`).join('');
 [...$('races').children].forEach((d,r)=>d.prepend(thumb(fig(r,0))));
-const PAIRS=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
-$('dip').innerHTML=PAIRS.map(([a,b],i)=>`<button data-i="${i}">${RACES[a].n}, ${RACES[b].n}<b></b></button>`).join('');
-$('dip').onclick=e=>{const b=e.target.closest('button');if(!b)return;const [p,q]=PAIRS[+b.dataset.i],k=wk(p,q);war[k]=war[k]?0:1;say(war[k]?`Götterwille: Krieg zwischen ${RACES[p].n} und ${RACES[q].n}.`:`Götterwille: Frieden zwischen ${RACES[p].n} und ${RACES[q].n}.`);hud()};
+let dipI=-1;
+$('dip').innerHTML=PAIRS.map(([a,b],i)=>`<button data-i="${i}" aria-expanded="false">${RACES[a].n}, ${RACES[b].n}<b></b><span class="rel"><i></i></span></button>`).join('');
+$('dipA').innerHTML='<p id="dipT"></p><div class="seg">'+[[1,'Krieg'],[0,'Frieden'],[2,'Handel'],[3,'Bündnis']].map(([s,t])=>`<button data-s="${s}">${t}</button>`).join('')+'</div>';
+$('dip').onclick=e=>{const b=e.target.closest('button');if(!b)return;dipI=dipI===+b.dataset.i?-1:+b.dataset.i;hud()};
+$('dipA').onclick=e=>{const b=e.target.closest('button');if(!b||dipI<0)return;const [p,q]=PAIRS[dipI],s=+b.dataset.s,k=wk(p,q);if((war[k]||0)===s)return;pact(p,q,s,`Götterwille: ${STN[s]} zwischen ${both(p,q).replace(' und ',' und ')}.`);rel[k]=s===1?Math.min(rel[k]||0,-50):s===0?cl(rel[k]||0,-10,30):s===2?Math.max(rel[k]||0,40):Math.max(rel[k]||0,75);hud()};
 function hud(){$('year').textContent='Jahr '+year();info();if($('panel').hidden)return;const c=[0,0,0,0],n=[0,0,0,0];for(const u of units)c[u.r]++;for(const v of vills.values())n[v.r]++;const m=Math.max(1,...c);
  for(let r=0;r<4;r++){$('c'+r).textContent=c[r];$('v'+r).textContent=(n[r]===1?'1 Dorf':n[r]+' Dörfer')+(terrOn?`, ${share[r]>0&&share[r]<1?'unter 1':Math.round(share[r])} % Land`:'');$('b'+r).style.width=c[r]/m*100+'%'}
- [...$('dip').children].forEach((b,i)=>{const w=!!war[wk(...PAIRS[i])];b.setAttribute('aria-pressed',w);b.lastChild.textContent=w?'Krieg':'Frieden'});
+ [...$('dip').children].forEach((b,i)=>{const k=wk(...PAIRS[i]),w=war[k]||0,q=rel[k]||0,m=b.querySelector('i');b.dataset.st=w;b.setAttribute('aria-expanded',i===dipI);b.querySelector('b').textContent=STN[w];m.style.left=(q<0?50+q/2:50)+'%';m.style.width=Math.abs(q)/2+'%'});
+ $('dipA').hidden=dipI<0;if(dipI>=0){const [a,b]=PAIRS[dipI],k=wk(a,b),q=Math.round(rel[k]||0);$('dipT').textContent=`${both(a,b)}: Verhältnis ${q>0?'+':''}${q}, ${q<-38?'feindselig':q<8?'angespannt':q<24?'neutral':q<58?'freundlich':'eng verbunden'}. Du bestimmst:`;for(const e of $('dipA').querySelectorAll('button'))e.setAttribute('aria-pressed',+e.dataset.s===(war[k]||0))}
  if(logDirty){logDirty=false;$('log').replaceChildren(...log.slice(0,25).map(([y,t])=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent='Jahr '+y+' ';l.append(b,t);return l}))}}
 // Rangliste: Kampfkraft aller Erwachsenen (Leben mal Schaden) plus Türme
 const TOPN=10,faces=RACES.map((_,r)=>fig(r,5).toDataURL());let ranked=[],rankT=0,rich=false;
 function setRich(o){rich=o;$('kS').setAttribute('aria-pressed',!o);$('kR').setAttribute('aria-pressed',o)}
 $('rl').innerHTML=Array.from({length:TOPN},(_,i)=>`<li hidden><button data-i="${i}"><span>${i+1}.</span><img alt=""><span><b></b><small></small></span><em></em></button></li>`).join('');
 function ranking(){const m=new Map();for(const v of vills.values())m.set(v.id,{v,n:0,t:0,s:0,w:wealth(v)});
- for(const u of units){const e=m.get(u.v);if(e&&u.age>=14&&!u.dead){e.n++;e.s+=u.hp*RACES[u.r].dmg/500*(1+.12*(e.v.arm||0))}}
+ for(const u of units){const e=m.get(u.v);if(e&&u.age>=ADULT&&!u.dead){e.n++;e.s+=u.hp*RACES[u.r].dmg/500*(1+.12*(e.v.arm||0))}}
  for(const b of blds){const e=m.get(b.v);if(e&&b.t===3&&b.p>=1&&!b.dead){e.t++;e.s+=6}}
  ranked=[...m.values()].sort((a,b)=>rich?b.w-a.w:b.s-a.s).slice(0,TOPN);
  [...$('rl').children].forEach((l,i)=>{const e=ranked[i];l.hidden=!e;if(!e)return;const q=RACES[e.v.r],im=l.querySelector('img');if(im.dataset.r!==e.v.r+''){im.dataset.r=e.v.r;im.src=faces[e.v.r]}
@@ -655,6 +753,7 @@ function panel(o){if(o&&innerWidth<=600){rank(false);econ(false)}$('panel').hidd
 $('bPanel').onclick=()=>panel($('panel').hidden);
 function setTerr(o){terrOn=o;$('bTerr').setAttribute('aria-pressed',o);hud()}
 $('bTerr').onclick=()=>setTerr(!terrOn);
+document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')});
 $('bNew').onclick=()=>{$('dT').textContent='Die jetzige Welt geht dabei verloren.';$('dlg').showModal()};$('dNo').onclick=()=>$('dlg').close();
 $('dGo').onclick=()=>{$('dlg').close();genesis(+document.querySelector('[name=form]:checked').value,$('seedP').checked);logDirty=true;hud();save()};
 // Zeiger: ein Finger/Taste = Werkzeug, zwei Finger/rechte Taste = Karte
@@ -678,15 +777,15 @@ addEventListener('keydown',e=>{if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey)
  if(d){view.x+=d[0];view.y+=d[1];clampV();e.preventDefault()}else if(k===' '&&!b){setSpeed(speed?0:lastSpeed);e.preventDefault()}else if(k==='g')setTerr(!terrOn);else if(k==='h')econ($('econ').hidden);else if(k==='r')rank($('rank').hidden);else if(k==='+')zoom(1.25);else if(k==='-')zoom(.8);else if(k==='Enter'&&e.target===map)use(view.x,view.y,true);else if(k>='1'&&k<='5')setSpeed(SP[+k])});
 // ---------- Speichern ----------
 const enc=a=>{let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]+35);return s};
-function pack(){return{deals,dealN,routes,econ:!$('econ').hidden,rich,W,H,place,rank:!$('rank').hidden,earth,bio:enc(bio),hh:enc(Array.from(h,v=>Math.round(v*1000))),gr:enc(gr),tr:enc(tr),fire:enc(fire),lava:enc(lava),tick,nid,war:Array.from({length:16},(_,i)=>war[i]?1:0),log,speed:lastSpeed,view:{...view},auto:$('auto').checked,terr:terrOn,volc,tors,drags,
+function pack(){return{deals,dealN,routes,econ:!$('econ').hidden,rich,W,H,place,rank:!$('rank').hidden,earth,bio:enc(bio),hh:enc(Array.from(h,v=>Math.round(v*1000))),gr:enc(gr),tr:enc(tr),fire:enc(fire),lava:enc(lava),tick,nid,war:Array.from({length:16},(_,i)=>war[i]||0),rel:Array.from({length:16},(_,i)=>+(rel[i]||0).toFixed(1)),warY:Array.from({length:16},(_,i)=>warY[i]||0),snd,log,speed:lastSpeed,view:{...view},auto:$('auto').checked,terr:terrOn,volc,tors,drags,
  units:units.map(({foe,tb,...u})=>({...u,x:+u.x.toFixed(2),y:+u.y.toFixed(2),px:+u.x.toFixed(2),py:+u.y.toFixed(2),hp:+u.hp.toFixed(1),age:+u.age.toFixed(2)})),vills:[...vills.values()].map(({farms,site,shop,...v})=>v),blds:blds.filter(b=>!b.dead)}}
 function unpack(d){
  // Ältere Spielstände waren 160 x 110 Felder groß: Sie kommen in die Mitte der größeren Karte.
  const w=d.W||160,q=d.H||110,ox=(W-w)>>1,oy=(H-q)>>1,load=(t,a,fill,f=1)=>{a.fill(fill);if(!t)return;for(let y=0;y<q;y++)for(let x=0;x<w;x++)a[(y+oy)*W+x+ox]=(t.charCodeAt(y*w+x)-35)*f};
  load(d.hh,h,.15,.001);load(d.gr,gr,0);load(d.tr,tr,0);load(d.fire,fire,0);load(d.lava,lava,0);load(d.bio,bio,0);
- earth=!!d.earth;place=d.place||{x:ox,y:oy,s:1};landV++;deals=d.deals||[];dealN=d.dealN||0;routes=d.routes!==false;$('cR').checked=routes;setRich(!!d.rich);({tick,nid,war,log,volc,tors,drags,units,blds}=d);
+ earth=!!d.earth;place=d.place||{x:ox,y:oy,s:1};landV++;deals=d.deals||[];rel=d.rel||[];warY=d.warY||[];if(d.snd)Object.assign(snd,d.snd);dealN=d.dealN||0;routes=d.routes!==false;$('cR').checked=routes;setRich(!!d.rich);({tick,nid,war,log,volc,tors,drags,units,blds}=d);
  if(ox||oy)for(const L of [units,blds,volc,tors,drags,d.vills,[d.view]])for(const o of L){o.x+=ox;o.y+=oy;if(o.px!=null){o.px+=ox;o.py+=oy}if(o.tx!=null){o.tx+=ox;o.ty+=oy}}
- fx=[];sel=null;vills=new Map(d.vills.map(v=>[v.id,v]));B.fill(null);for(const b of blds)B[id(b.x,b.y)]=b;fires.clear();lavas.clear();for(let i=0;i<N;i++){dirty.add(i);if(fire[i])fires.add(i);if(gr[i]===2)lavas.add(i)}Object.assign(view,d.view);$('auto').checked=d.auto;setSpeed(d.speed||1);terrOn=d.terr!==false;$('bTerr').setAttribute('aria-pressed',terrOn);count=[0,0,0,0];for(const u of units)count[u.r]++;components();clampV()}
+ fx=[];sel=null;vills=new Map(d.vills.map(v=>[v.id,v]));B.fill(null);if(!d.rel)for(const [a,b] of PAIRS)rel[wk(a,b)]=war[wk(a,b)]?-50:MOOD0(a,b);for(const b of blds)B[id(b.x,b.y)]=b;fires.clear();lavas.clear();for(let i=0;i<N;i++){dirty.add(i);if(fire[i])fires.add(i);if(gr[i]===2)lavas.add(i)}Object.assign(view,d.view);$('auto').checked=d.auto;setSpeed(d.speed||1);terrOn=d.terr!==false;$('bTerr').setAttribute('aria-pressed',terrOn);count=[0,0,0,0];for(const u of units)count[u.r]++;components();clampV()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch{}}
 setInterval(save,20000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>document.hidden&&save());
 // ---------- Schleife ----------
@@ -697,7 +796,7 @@ function frame(now){const dt=Math.min(.1,(now-prev)/1000);prev=now;
 let begun=false;
 function boot(d){if(begun)return;begun=true;fit();setSpeed(1);tools();let ok=false,fresh=false,rankSet,econSet;for(const f of [()=>d&&d.hh?d:null,()=>JSON.parse(localStorage.getItem(KEY))]){try{const s=f();if(s&&s.hh){unpack(s);ok=true;fresh=!s.W;rankSet=s.rank;econSet=s.econ;break}}catch{}}
  if(!ok)genesis(4,true);
- if(fresh){$('dT').textContent='Neu: Die Erde ist jetzt größer. Willst du dort neu anfangen? Deine jetzige Welt geht dabei verloren. Mit Abbrechen spielst du sie weiter.';$('dlg').showModal()}panel(innerWidth>1000);rank(rankSet??innerWidth>700);if(econSet)econ(true);requestAnimationFrame(t=>{prev=t;frame(t)});window.claude?.hot?.snapshot?.(pack)}
+ if(fresh){$('dT').textContent='Neu: Die Erde ist jetzt größer. Willst du dort neu anfangen? Deine jetzige Welt geht dabei verloren. Mit Abbrechen spielst du sie weiter.';$('dlg').showModal()}sndUI();panel(innerWidth>1000);rank(rankSet??innerWidth>700);if(econSet)econ(true);requestAnimationFrame(t=>{prev=t;frame(t)});window.claude?.hot?.snapshot?.(pack)}
 const hot=window.claude?.hot;hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script></body></html>
