@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Vierlande Göttersandkasten</title>
-<meta name="claude:search" content="Vierlande, ein Götterspiel im Browser: eine lebende Inselkarte, auf der Menschen, Elfen, Dämonen und Zwerge Dörfer bauen, siedeln und Krieg führen. Man formt Land, setzt Völker aus und schickt Regen, Meteore, Vulkane oder Drachen. Farbige Reichsgebiete zeigen, wem das Land gehört, Streifen markieren Eroberungen. Zeitraffer 1x bis 10x. Gezeichnete Reliefkarte in Petrol mit auberginefarbener Leiste. Auch: Weltsimulation, god game, Sandbox-Simulator.">
+<meta name="claude:search" content="Vierlande, ein Götterspiel im Browser: eine kleine lebende Erde (oder Fantasieinseln), auf der Menschen, Elfen, Dämonen und Zwerge Dörfer bauen, siedeln und Krieg führen. Man formt Land, setzt Völker aus und schickt Regen, Meteore, Vulkane oder Drachen. Farbige Reichsgebiete zeigen, wem das Land gehört, Streifen markieren Eroberungen. Zeitraffer 1x bis 10x. Gezeichnete Reliefkarte in Petrol mit auberginefarbener Leiste. Auch: Weltsimulation, god game, Sandbox-Simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
 <style>
@@ -67,8 +67,9 @@ dialog .go{background:#ff6b4a;color:#2a0f16;font-weight:800;padding:0 18px}dialo
 <h2>Chronik</h2><ul id="log"></ul></aside></main>
 <footer><div class="row"><div id="tabs" role="tablist"></div><div id="size" role="group" aria-label="Pinselgröße"></div></div>
 <div id="tools"></div><p id="desc"></p></footer>
-<dialog id="dlg"><h2>Neue Welt erschaffen</h2><p>Die jetzige Welt geht dabei verloren.</p>
-<label><input type="radio" name="form" id="f0" value="0" checked>Große Inseln</label>
+<dialog id="dlg"><h2>Neue Welt erschaffen</h2><p id="dT">Die jetzige Welt geht dabei verloren.</p>
+<label><input type="radio" name="form" id="f4" value="4" checked>Unsere Erde, klein</label>
+<label><input type="radio" name="form" id="f0" value="0">Große Inseln</label>
 <label><input type="radio" name="form" id="f1" value="1">Ein Kontinent</label>
 <label><input type="radio" name="form" id="f2" value="2">Viele kleine Inseln</label>
 <label><input type="radio" name="form" id="f3" value="3">Nur Meer</label>
@@ -86,9 +87,9 @@ const RACES=[
  {n:'Zwerge',s:'Zwerg',c:'#7db7ff',hp:140,dmg:14,spd:.068,life:115,rng:1.1,birth:.08,pre:['Dur','Grom','Eisen','Stein','Brom','Kupfer','Thol'],suf:['heim','stollen','amboss','grund','tor']}];
 const NAMES=[['Anna','Bero','Clara','Emil','Frida','Jorin','Marta','Otto'],['Aelis','Faen','Ilvar','Syl','Tharen','Yllia'],['Azrak','Bolg','Izzra','Narx','Skarn','Vuul'],['Balka','Dorn','Gunda','Hilgar','Odrik','Runa']];
 // ---------- Zustand ----------
-const h=new Float32Array(N),gr=new Uint8Array(N),tr=new Uint8Array(N),fire=new Uint8Array(N),lava=new Uint8Array(N),comp=new Uint16Array(N);
+const h=new Float32Array(N),gr=new Uint8Array(N),tr=new Uint8Array(N),fire=new Uint8Array(N),lava=new Uint8Array(N),bio=new Uint8Array(N),comp=new Uint16Array(N);
 const B=new Array(N).fill(null);
-let units=[],vills=new Map(),blds=[],fx=[],tors=[],drags=[],volc=[],fires=new Set(),lavas=new Set(),log=[],war=[],tick=0,nid=1,compDirty=true,speed=1,lastSpeed=1,sel=null;
+let earth=false,units=[],vills=new Map(),blds=[],fx=[],tors=[],drags=[],volc=[],fires=new Set(),lavas=new Set(),log=[],war=[],tick=0,nid=1,compDirty=true,speed=1,lastSpeed=1,sel=null;
 const wk=(a,b)=>Math.min(a,b)*4+Math.max(a,b),isWar=(a,b)=>a!==b&&!!war[wk(a,b)];
 const id=(x,y)=>(y|0)*W+(x|0),inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const D8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
@@ -114,6 +115,7 @@ function tileImg(i){
   let c=0;while(v>=BANDS[c][0])c++;const C=BANDS[c];let r=C[1],g=C[2],l=C[3];
   if(v>=SEA){
    const jx=cl((tx+(x+n*13)/TS)|0,0,W-1),jy=cl((ty+(y+nz[(x*7+y*29+i)&4095]*9)/TS)|0,0,H-1),G=gr[jy*W+jx];
+   const K=bio[jy*W+jx];if(K===1&&v<.68){r=228+s*20;g=188;l=118}else if(K===2){const e=v<.44?.5:.88;r=r*(1-e)+240*e;g=g*(1-e)+246*e;l=l*(1-e)+250*e}else if(K===3&&v<.68){r=r*.8+6;g=g*.86;l=l*.8+20}
    if(G===1){r=r*.35+52;g=g*.3+44;l=l*.3+46}else if(G===2){r=255;g=112+n*130;l=36}else if(G===3){r=r*.35+80;g=g*.3+26;l=l*.3+46}
    if(G!==2){const m=1-cl(Math.round(s*9)/9,-.35,.4)*.95+n*.05;r*=m;g*=m;l*=m}
   }
@@ -125,7 +127,7 @@ function tileTrees(i){
  if(!any)return;
  lc.save();lc.beginPath();lc.rect(tx*TS,ty*TS,TS,TS);lc.clip();
  for(let b=0;b<3;b++)for(let a=-1;a<2;a++){const X=tx+a,Y=ty+b;if(!inb(X,Y))continue;const j=Y*W+X;if(!tr[j])continue;
-  const z=[0,.5,.8,1.05][tr[j]]*(1+nz[j&4095]*.3),im=trees[h[j]>.66||h[j]<.45&&0?1:gr[j]===3||gr[j]===1?2:(j*7919>>3)%5===0?1:0],w=22*z,hgt=30*z;
+  const z=[0,.5,.8,1.05][tr[j]]*(1+nz[j&4095]*.3),im=trees[h[j]>.66||bio[j]>1?1:gr[j]===3||gr[j]===1?2:(j*7919>>3)%5===0?1:0],w=22*z,hgt=30*z;
   lc.drawImage(im,X*TS+8-w/2+nz[(j*3)&4095]*7,Y*TS+13-hgt+nz[(j*5)&4095]*5,w,hgt)}
  lc.restore()}
 function paint(limit){let n=0;const L=[];for(const i of dirty){dirty.delete(i);L.push(i);if(++n>=limit)break}for(const i of L)tileImg(i);for(const i of L)tileTrees(i)}
@@ -192,13 +194,42 @@ function build(r,t){const C=RACES[r].c;return cv(64,72,x=>{
 const BSP=RACES.map((_,r)=>[0,1,2,3].map(t=>build(r,t)));
 const boat=cv(48,40,x=>{ln(x,'#6b3a24',3,24,30,24,2);poly(x,'#fff',26,3,42,24,26,24);poly(x,'#e0e8ee',22,7,22,24,10,24);poly(x,'#8a4b2c',3,28,45,28,37,38,11,38)},2);
 const drago=[0,1].map(f=>cv(96,72,x=>{const w=f?4:44;poly(x,'#13806f',50,36,20,w,4,w+16,30,46);poly(x,'#1bb39a',50,36,72,w,92,w+16,62,46);x.strokeStyle='#1bb39a';x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(34,44);x.quadraticCurveTo(14,62,6,50);x.stroke();el(x,'#1bb39a',46,42,19,10);el(x,'#c9f5d0',48,47,14,5);ln(x,'#1bb39a',9,60,40,74,28);el(x,'#1bb39a',78,26,10,7);poly(x,'#fff0d8',72,20,64,10,77,18);el(x,'#331a35',80,24,2)},2));
+// ---------- Erde ----------
+// Küsten: Natural Earth (gemeinfrei), je Feld der Landanteil a bis j, dahinter die Anzahl gleicher Felder.
+const EARTH='a32bfcfhijihj4edfj17gji2ea27badfc2dba5ba4bcfba71baejifdgfhj3hceij19hgba14cdeda2ba5cfeb2edca12bhida69bab2ehj2h2ij2heca2ij19fba12gfhegiga22ba5bej2eba64cbadiec2djig2ijigadgij19ica13gi3ea32bediga62cgcabcfcgbcbfhj2hcbgj21gca13beief2a33dc2ba58bgfbca2ca3dcbdi2jhca2cgij19ifa14dhab2a18bca11ba2hida57che2fbgbcegfdehd2ecfba3egf2ij16gca34befhda10bdcgj2ijica10cb2a43cgh3jdcfgfdihfhiea9hj15ieba32ejgca10dhj9fa9bi2hdeda37bedbadeba5bc2efe2ca9bj15ida32cjea11ej10eca10c2a3ca37bj3fba2cdafgdjgbgdfe2a9gj12ihga33hfa5ca4f2gj8hehf2da2fda5cfa40ej2gihf2id2hiegbg2hjfgda8ej12ihca32eia5chc4ij10ij5ihj2ea4efdba38die2ij3hfacge2ahihj3idba6egj11i2ca32hia5fjefgjfij19ebd2chji2ga13da7bfigdca9ba3cg2ij2ica2hibdij6gda6fhj9if2da19df2da9bfca3bj2ejijihj20hj8ighgba7cda6cj7h2ebaceghdecahj5hbdeidabgfedij2hba4bhgj11fa17begj3gda6ba4dfdbijej38ed3chgeba6fij10igjij5igegf2edbgdgigaihabeijiba5cgj9hea17cfj8gbab2c2dce2ijhfjf2gj36ij3gj4ea5cij21f3higfhgj2iejhabgdj2iea4gij7fba19cj10icdedij9ehij46iba3c2gj23ij8ihea3ej2hjea3gj7ha5bab2a12ij7igijd2hij9gfj49h2bcj34hgea2bcijichca3dj5gda5cgijha11dj3idhj3fabij61efjhcae2fj31iejfaefgj2iba5hj4ba6bhj2fa10cij3fcj4hdgj60iea2dca3dhj30gabecb2a2gigda5fj3ha8beba10chj3gcij68ga3bcaej31ha3bc2ef2bdeba5bij2da20dij3iaej60ijgij3idca6eij4i2gij22ca6ej2gbaba6dhjba20fj4hadj59faedj3ga9ceij2iegcbdfij19a7dj3caea8da21ej5eaedcij50ijhiha2chdb2a12deigba5bgij17ea6fj3gejba24bda3cicijhbafj51iba3b2abjdba15cgdca6cfj18cba5j6ga24fhba4dfjebcej50ica6cj2ea15dfa10dhj18ida2b2j6hba23eiba3cgehcafj51da7gj2da14cba12dij19hdbhj7hca21e2hfa4gdbc2hj50fba7gjia13b2a14dfj20gaj8ihba19cje2jbacejihj54g2da5fjba29b2hj19ibij9ca19chchjhaij59iga5e2a10b2a20fij19ij8idca22fgehj60g2a5ca33chij23idc2ageba22cgj61fgba39cgj23gidabi2da21gij62cda41ij22ij2eb2abca22hj13i3eij43gaea41j25h2fba25ej5h2j6dbgdj43ibacab2a37bj23idcda24c2bfji2f2hbij4ha2baej42da2iea39cj23ga27ij4fa2dhfbgj3eab2a2ej39dca2efba39bj22gba27hj3gbabdbg2djigf2ijgfhj34ihj2ga4ea42ij20hba28ij3b2abda2ebidcj40hbe2ia5gba41ej20da29ij2ha5bfbaefbij39hcbchda3cha43j20da30edbeh2ihaba3bacefeij36hbag2a2diga43ej18hba30ghij4ia5b2a2cbj37da2ec2h2fba44cj16ha31fj7idba2cba4cj37ha3bfeba47g2j14ba30bj11cajifc3gj38ba3da49d2ij7giecfia31dj12hj12g2j30ica54fej6da5gca27b2cij18igj5gbij29iba54degj4ha6e2ba27bij20chj5dbfgj27ea56ebij3ha7cba27fj21gdj5iaec2ed2j22icba56c2j3ga6dca28j22iahj5ijica3eij8ij10hbeba34ba23hj2ha3dcb2dfba25dj23f2j8fa3bihj5iecj6ifgca39b2a21gj3cabjca3becea23bj23gbij6ia6fj5da2ej5dc2a64fj2ifi2ba3cacfc2a22j23ibej5ica6ej4ea4ij4dcba3c2a60cgi2jhb2a29cj24faij3gba7cj3ea5g2j3iba4e2a63bij3ba28ej24ichjida10ijha7dj4fa4eca65chja5ba23dj26fda12gjha5babgij2ga4cdca65bia3bfgeb3a20gj25ecega10cjfa7bdbijda4bd2a66e2dcgjhj2iha21ij27ga11ida7bdac2a4bacdba66cdfj7ia20ej27ca11be2a7fa9chda68dj8hfca18ej2i2fchj18ha13b2a5badga5dfa2da69cj11ca18cba4bdhj16da20chcjba3djfa72gj11ga26fj15ea22dhgcabdj2ea71dj12ha26gj14ea23bhibaej3fcdcb2a61ba4hj12h2fba23hj13ga25djeb2j3bfeb2aefbca62fj15hgea21dj12iba26hidbfghaheacdbgfjhda3ba56j19fba20gj11fa27biba5dea4beij2habdba55fj19fa20dj11fa29ge2ba8badj3fcbaca54bij18fa21j11ga30ce2cdcbc2aba2dgichba3b2a53gj17iba21ij10ia35cada9cea4ba53cj17ea22hj11ba39efda2ea62hj15ha22dj12ba2eda33cbj2ga2ia62cj15ha22fj12baciea32ejhj2ga2jga9ba52bhj13ga22gj10idacj2ba31dij5hejia9ba4ca48cj13ea22ej10ca2cj2a32hj10ca13ba48bj13ba23ij8ga3djga2ba26bfij12ca6ca54bj11iga24fj8ia3gjea28cij14ha6b2a53cj10fa26ej8ha3ejca28ej16ea60cj9ga27cj7hba3bda29dj17ba59ej9fa27bj7ga35cj17ca59fj9ca28fj6ca36ij16da59gj8fa29bj5ga37gj16ba59gj7ia31hj3iba37ej3ifc2gj7ia60hj5ijea31gigfba38gjgfba4ghj5da59bj6fca75bca7bej5a10da49ej6ha87hj3ha10c2a48fj4ihca87bfe2a11dida47fj4ea104cga48fj3dba91eha10feca48ej3ea92cga9ciba49fj2ia103cjda49bij2ca103fia50bij2ga103ba51dij2da59b2a94cijha156bhjea3dba152fhfa157cfida12ba144bdca2354';
+const mil=a=>1.25*Math.log(Math.tan(Math.PI/4+.4*a*Math.PI/180)),geo=(l,a)=>[((l+169+360)%360)/360*W,2+(mil(80)-mil(a))/(mil(80)-mil(-56))*94];
+// Gebirge: Höhe, Breite, dann Länge und Breite der Stützpunkte
+const RIDGES=[[.34,3,-150,63,-135,60,-122,52,-114,46,-107,39,-105,33,-104,25,-99,19],[.42,2.5,-75,5,-78,-6,-72,-14,-67,-20,-69,-30,-71,-40,-72,-50],[.2,1.8,-84,35,-74,43],[.17,3,-47,-16,-43,-20],
+ [.38,1.7,6,45,14,47],[.2,1.6,19,49,25,46],[.26,1.3,-1,42.7,2,42.5],[.27,2,7,61,15,67],[.26,1.8,60,66,59,56,57,52],[.36,1.6,41,43,48,41],[.26,1.7,-7,31,5,35],[.3,2.6,38,13,38,7],[.27,2.2,36,0,34,-9],[.25,2,29,-29,29,-27],
+ [.27,2,44,37,52,31,57,28],[.5,3.4,70,36,78,33,86,30,95,30,102,28],[.36,2.4,74,41,85,43,92,47],[.25,2.6,98,51,115,55,130,60,142,64],[.28,1.6,158,54,161,57],[.26,1.4,137,36,140,38],[.22,2,145,-19,150,-28,147,-36],[.3,1.5,169,-45,172,-42],[.28,1.6,138,-4,145,-6],[.2,1.7,114,1,116,4]];
+// Landschaften als Ellipsen: Länge, Breite, Halbachsen in Grad
+const DESERT=[[8,23,27,8],[46,23,10,8],[60,39,9,5],[104,42,11,4],[131,-25,13,6],[20,-24,5,5],[-70,-24,2.5,6],[-112,33,6,4.5],[-69,-44,3.5,5],[71,27,4,3]];
+const WOODS=[[-62,-4,14,9,.8],[20,0,11,6,.8],[105,12,10,11,.65],[118,-1,24,7,.75],[-86,14,7,5,.6],[-80,38,9,8,.45],[13,51,16,6,.3],[111,27,10,5,.4],[-5,7,11,3,.6],[148,-30,4,10,.4],[138,37,5,5,.5],[-50,-22,7,7,.3]];
+const PLACES=[['Nordamerika',-101,45],['Südamerika',-59,-14],['Europa',22,53],['Afrika',20,8],['Asien',92,56],['Australien',134,-24],['Antarktis',10,0]];
+function makeEarth(){
+ const cov=new Float32Array(N);let i=0;for(const m of EARTH.matchAll(/([a-j])(\d*)/g)){const v=(m[1].charCodeAt(0)-97)/9;for(let k=+(m[2]||1);k--;)cov[i++]=v}
+ for(let y=102;y<H;y++)for(let x=0;x<W;x++)cov[y*W+x]=y>102+Math.sin(x*.13)*1.3+Math.sin(x*.41)*.8?1:0;
+ const n=noise(),blur=(x,y,d)=>{let s=0;for(let b=-d;b<=d;b++)for(let a=-d;a<=d;a++)s+=cov[cl(y+b,0,H-1)*W+cl(x+a,0,W-1)];return s/(2*d+1)**2};
+ const R0=RIDGES.map(([a,w,...p])=>{const q=[];for(let k=0;k<p.length;k+=2)q.push(geo(p[k],p[k+1]));return[a,w,q]});
+ const ell=L=>L.map(([l,a,rx,ry,d])=>{const c=geo(l,a),t=geo(l,Math.min(a+ry,79)),u=geo(l,a-ry);return[c[0],(t[1]+u[1])/2,rx/360*W,(u[1]-t[1])/2,d]}),D=ell(DESERT),F=ell(WOODS),row=a=>geo(0,a)[1];
+ const G=[geo(-60,84),geo(-20,59)],r67=row(68),r48=row(49);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,c=cov[i],e=n(x/5,y/5),f=n(x/2.2+9,y/2.2);bio[i]=tr[i]=0;
+  if(c<.4){h[i]=Math.min(.385,.15+blur(x,y,3)*.42+e*.08+c*.12);continue}
+  const b=blur(x,y,1);let v=b<.95?.41+.05*c+b*.035:.49+e*.13+f*.04,top=0;
+  for(const [a,w,q] of R0)for(let k=1;k<q.length;k++){const [x1,y1]=q[k-1],[x2,y2]=q[k],dx=x2-x1,dy=y2-y1,t=cl(((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1),0,1),d=Math.hypot(x-x1-dx*t,y-y1-dy*t);if(d<w)top=Math.max(top,a*(1-(d/w)**2)*(.75+f*.4))}
+  if(c>.6)v+=top;h[i]=cl(v,.41,.97);
+  const green=x>G[0][0]&&x<G[1][0]&&y<G[1][1],jy=y+(e-.5)*5;
+  if(jy<r67||green||y>98)bio[i]=2;else if(jy<r48)bio[i]=3;
+  if(D.some(q=>Math.hypot((x-q[0])/q[2],(y-q[1])/q[3])+(f-.5)*.35<1))bio[i]=1;
+  if(bio[i]!==1&&h[i]>.44&&h[i]<.76){let p=bio[i]===3?.5:bio[i]===2?.03:.1;for(const q of F)if(Math.hypot((x-q[0])/q[2],(y-q[1])/q[3])+(f-.5)*.4<1)p=Math.max(p,q[4]);if(R()*.6+f*.4<p*1.05)tr[i]=1+ri(3)}}}
 // ---------- Weltgeburt ----------
 function noise(seed){const g=new Float32Array(1024).map(()=>R());return(x,y)=>{const a=Math.floor(x),b=Math.floor(y);let u=x-a,v=y-b;u=u*u*(3-2*u);v=v*v*(3-2*v);const q=(i,j)=>g[((i&31)+(j&31)*32)];return(q(a,b)*(1-u)+q(a+1,b)*u)*(1-v)+(q(a,b+1)*(1-u)+q(a+1,b+1)*u)*v}}
 function genesis(form,people){
  units=[];vills=new Map();blds=[];fx=[];tors=[];drags=[];volc=[];fires.clear();lavas.clear();log=[];tick=0;nid=1;sel=null;war=[];
  B.fill(null);gr.fill(0);tr.fill(0);fire.fill(0);lava.fill(0);
+ bio.fill(0);earth=form===4;landV++;if(earth)makeEarth();
  const n=noise(),m=noise(),ox=R()*20,sc=[17,30,10,20][form];
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
+ if(!earth)for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
   let v=n(ox+x/sc,y/sc)*.58+n(x/sc*2.1+7,y/sc*2.1)*.27+n(x/sc*4.6,y/sc*4.6+3)*.15;
   const dx=(x/W-.5)*2,dy=(y/H-.5)*2,e=Math.max(Math.abs(dx),Math.abs(dy)),rd=Math.hypot(dx,dy);
   v=form===1?v*.75+.42-rd*.52:v*1.25-.1;
@@ -207,8 +238,8 @@ function genesis(form,people){
   h[i]=cl(v,.05,.99);
   if(h[i]>.45&&h[i]<.74&&m(x/9,y/9)*.65+R()*.35>.56)tr[i]=1+ri(3)}
  for(let i=0;i<N;i++)dirty.add(i);components();
- if(people&&form<3){const pts=[];
-  for(let r=0;r<4;r++){let best=-1,bs=-1e9;for(let k=0;k<500;k++){const i=ri(N);if(!canBuild(i))continue;const x=i%W,y=i/W|0;let s=like(r,x,y,4)*9;for(let q=0;q<6;q++){const X=x+ri(13)-6,Y=y+ri(13)-6;if(inb(X,Y)&&h[id(X,Y)]>SEA)s+=2}for(const p of pts)s-=Math.max(0,55-Math.hypot(p[0]-x,p[1]-y))*1.2;if(s>bs){bs=s;best=i}}
+ if(people&&form!==3){const pts=[];
+  for(let r=0;r<4;r++){let best=-1,bs=-1e9;for(let k=0;k<500;k++){const i=ri(N);if(!canBuild(i)||bio[i]===2)continue;const x=i%W,y=i/W|0;let s=like(r,x,y,4)*9;for(let q=0;q<6;q++){const X=x+ri(13)-6,Y=y+ri(13)-6;if(inb(X,Y)&&h[id(X,Y)]>SEA)s+=2}for(const p of pts)s-=Math.max(0,55-Math.hypot(p[0]-x,p[1]-y))*1.2;if(s>bs){bs=s;best=i}}
    if(best<0)continue;const x=best%W,y=best/W|0;pts.push([x,y]);for(let k=0;k<12;k++)spawn(r,x+.5+R()-.5,y+.5+R()-.5,18+ri(8))}
   for(let k=0;k<YT*28;k++)step();fx=[];
   for(let q=0;q<4;q++){const v=[...vills.values()].find(v=>v.r===q);if(v)for(let k=count[q];k<16;k++)spawn(q,v.x+.5+R()-.5,v.y+.8,17+ri(8),v.id)}}
@@ -216,7 +247,7 @@ function genesis(form,people){
  center()}
 function components(){comp.fill(0);let c=0;const st=[];for(let s=0;s<N;s++){if(comp[s]||h[s]<SEA)continue;c++;comp[s]=c;st.push(s);while(st.length){const i=st.pop(),x=i%W,y=i/W|0;for(let d=0;d<4;d++){const X=x+D8[d][0],Y=y+D8[d][1],j=Y*W+X;if(inb(X,Y)&&!comp[j]&&h[j]>=SEA){comp[j]=c;st.push(j)}}}}compDirty=false}
 const canBuild=i=>h[i]>=.43&&h[i]<.84&&!B[i]&&gr[i]!==2&&!fire[i];
-function likes(r,i){return r===0?h[i]>.44&&h[i]<.66&&!tr[i]&&!gr[i]:r===1?tr[i]>0:r===2?gr[i]===3||gr[i]===1:h[i]>=.66}
+function likes(r,i){return r===0?h[i]>.44&&h[i]<.66&&!tr[i]&&!gr[i]&&bio[i]%3===0:r===1?tr[i]>0:r===2?gr[i]===3||gr[i]===1:h[i]>=.66}
 function like(r,x,y,d){let s=0;for(let k=0;k<12;k++){const X=x+ri(d*2+1)-d,Y=y+ri(d*2+1)-d;if(inb(X,Y)&&likes(r,id(X,Y)))s++}return s/12}
 // ---------- Einheiten und Dörfer ----------
 function spawn(r,x,y,age=18,v=0){const u={id:nid++,r,x,y,px:x,py:y,age,hp:RACES[r].hp,v,job:'',tx:x,ty:y,w:0,cd:0,left:0,nm:pick(NAMES[r]),kills:0,sick:0,boat:0,tv:0,side:R()<.5?1:-1,go:0,life:RACES[r].life*(.8+R()*.4),foe:null};units.push(u);return u}
@@ -302,7 +333,7 @@ function pour(i){if(h[i]<SEA){setH(i,h[i]+.09);return}if(gr[i]!==2){gr[i]=2;tr[i
 function blast(x,y,r,dm){regrid();around(x,y,r,(u,d)=>hurt(u,dm*(1-d/r*.6)));disc(x,y,r,i=>{if(B[i])hurtB(B[i],dm*1.3)})}
 function nature(){
  for(let k=0;k<90;k++){const i=ri(N);
-  if(tr[i]){if(tr[i]<3&&R()<.25){tr[i]++;mark(i)}else if(R()<.1){const d=pick(D8),x=i%W+d[0],y=(i/W|0)+d[1],j=y*W+x;if(inb(x,y)&&!tr[j]&&!B[j]&&!gr[j]&&h[j]>.46&&h[j]<.72){tr[j]=1;mark(j)}}}
+  if(tr[i]){if(tr[i]<3&&R()<.25){tr[i]++;mark(i)}else if(R()<.1){const d=pick(D8),x=i%W+d[0],y=(i/W|0)+d[1],j=y*W+x;if(inb(x,y)&&!tr[j]&&!B[j]&&!gr[j]&&bio[j]%3===0&&h[j]>.46&&h[j]<.72){tr[j]=1;mark(j)}}}
   if(gr[i]===1&&R()<.25||gr[i]===3&&R()<.12&&!nearV(i%W,i/W|0,2,9)){gr[i]=0;mark(i)}}
  for(const i of fires){fire[i]--;const x=i%W,y=i/W|0;if(B[i]&&B[i].r!==2)hurtB(B[i],1.6);
   if(R()<.05){const d=pick(D8),X=x+d[0],Y=y+d[1],j=Y*W+X;if(inb(X,Y)&&(tr[j]||B[j]&&R()<.4))ignite(j)}
@@ -336,7 +367,7 @@ const TOOLS=[
  ['grass',1,'Wiese','Schafft ebenes, fruchtbares Land.',I(dirt+'<path d="M3 25 20 16l17 9-17 9Z" fill="#7aa850"/><path d="M14 22l-2-8m6 8V11m5 11 3-8" stroke="#a9d26a" stroke-width="3" stroke-linecap="round"/>')],
  ['wood',1,'Wald','Lässt Bäume wachsen.',I('<path d="M17 28h6v9h-6z" fill="#6a4632"/><path d="M20 2 34 30H6Z" fill="#3b8a5e"/><path d="M20 2v28H6Z" fill="#6cb77a"/>')],
  ['hill',1,'Gebirge','Türmt Hügel und Berge auf.',I('<path d="M2 35 15 10l7 11 5-6 11 20Z" fill="#7a6a68"/><path d="M15 10 2 35h13Z" fill="#a89a94"/><path d="m15 10 5 8-5 3-5-1Z" fill="#fff"/>')],
- ['rain',2,'Regen','Löscht Feuer, kühlt Lava und lässt Wälder sprießen.',I('<path d="M9 22a7 7 0 0 1 2-14 10 10 0 0 1 18 2 6 6 0 0 1 2 12Z" fill="#dfe7f2"/><path d="m12 26-3 8m12-8-3 8m12-8-3 8" stroke="#3fa9c9" stroke-width="3" stroke-linecap="round"/>')],
+ ['rain',2,'Regen','Löscht Feuer, kühlt Lava und lässt Wälder sprießen. Macht Wüsten nach und nach grün.',I('<path d="M9 22a7 7 0 0 1 2-14 10 10 0 0 1 18 2 6 6 0 0 1 2 12Z" fill="#dfe7f2"/><path d="m12 26-3 8m12-8-3 8m12-8-3 8" stroke="#3fa9c9" stroke-width="3" stroke-linecap="round"/>')],
  ['bless',2,'Segen','Heilt alle Wesen, beendet Seuchen und füllt die Vorräte.',I('<circle cx="20" cy="20" r="9" fill="#ffd23f"/><path d="M20 2v5m0 26v5M2 20h5m26 0h5M7 7l4 4m18 18 4 4M33 7l-4 4M11 29l-4 4" stroke="#ffb03a" stroke-width="3" stroke-linecap="round"/>')],
  ['youth',2,'Verjüngen','Macht Erwachsene wieder zu jungen Leuten.',I('<path d="M10 3h20v5L22 20l8 12v5H10v-5l8-12L10 8Z" fill="#7fd0e0"/><path d="M12 34q8-9 16 0Z" fill="#ff8a5a"/><path d="M8 3h24M8 37h24" stroke="#a583a6" stroke-width="4" stroke-linecap="round"/>')],
  ['bolt',3,'Blitz','Trifft punktgenau und setzt Wald in Brand.',I('<path d="M24 1 8 23h10l-4 16 18-24H21Z" fill="#ffd23f"/>')],
@@ -351,10 +382,10 @@ const HTAR={water:.27,sand:.418,grass:.55,hill:.82};let tool='look',tab=0,brush=
 const BR=[.6,2.5,5];
 function use(x,y,first){if(!inb(x,y))return;const r=BR[brush],i=id(x,y);regrid();
  if(tool==='look')return first&&inspect(x,y);
- if(tool in HTAR){disc(x,y,r,(j,d)=>{const e=HTAR[tool];if(tool==='hill'){setH(j,Math.max(h[j],e+.12*(1-d/(r+.1))-.1*(d/(r+.1))+(R()-.5)*.05))}else{setH(j,e+(R()-.5)*(tool==='grass'?.05:.015));gr[j]=0;lavas.delete(j)}});return}
+ if(tool in HTAR){disc(x,y,r,(j,d)=>{const e=HTAR[tool];if(tool==='hill'){setH(j,Math.max(h[j],e+.12*(1-d/(r+.1))-.1*(d/(r+.1))+(R()-.5)*.05))}else{setH(j,e+(R()-.5)*(tool==='grass'?.05:.015));gr[j]=0;if(tool==='grass')bio[j]=0;lavas.delete(j)}});return}
  if(tool==='wood')return disc(x,y,r,j=>{if(h[j]>.44&&h[j]<.8&&!B[j]&&gr[j]!==2&&R()<.5){tr[j]=Math.min(3,tr[j]+1);if(gr[j]===1)gr[j]=0;mark(j)}});
  if(tool==='fire')return disc(x,y,r,j=>R()<.5&&ignite(j));
- if(tool==='rain'){fx.push({k:'rain',x,y,t:0,m:16,r:r+2});return disc(x,y,r+2,j=>{fire[j]&&(fire[j]=0,fires.delete(j));if(gr[j]===2||gr[j]===1){gr[j]=gr[j]===2?1:0;lavas.delete(j);mark(j)}if(!gr[j]&&!B[j]&&h[j]>.46&&h[j]<.7&&R()<.03){tr[j]=Math.min(3,tr[j]+1);mark(j)}})}
+ if(tool==='rain'){fx.push({k:'rain',x,y,t:0,m:16,r:r+2});return disc(x,y,r+2,j=>{fire[j]&&(fire[j]=0,fires.delete(j));if(gr[j]===2||gr[j]===1){gr[j]=gr[j]===2?1:0;lavas.delete(j);mark(j)}if(bio[j]===1&&h[j]>SEA&&R()<.1){bio[j]=0;mark(j)}if(!gr[j]&&!B[j]&&h[j]>.46&&h[j]<.7&&R()<.03){tr[j]=Math.min(3,tr[j]+1);mark(j)}})}
  if(tool==='bless'||tool==='youth'){fx.push({k:'glow',x,y,t:0,m:14,r:r+1});around(x,y,r+1,u=>{if(tool==='youth'){if(u.age>20)u.age=18}else{u.hp=RACES[u.r].hp;u.sick=0;u.imm=1}});if(tool==='bless')for(const v of vills.values())if(Math.hypot(v.x-x,v.y-y)<r+4)v.food+=8;return}
  if(tool==='plague'){fx.push({k:'glow',x,y,t:0,m:14,r:r+1,c:'141,198,63'});let n=0;around(x,y,r+1,u=>{if(!u.sick){u.sick=500;n++}});if(first)toast(n?`${n} Wesen angesteckt`:'Hier ist niemand, den die Seuche treffen kann');return}
  if(tool[0]==='r'){const k=+tool[1];if(h[i]<SEA)return first&&toast('Völker brauchen Land unter den Füßen');if(units.length>1500)return toast('Die Welt ist voll');for(let n=0;n<[1,4,10][brush];n++){const a=R()*7,d=R()*r,X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d;if(inb(X,Y)&&h[id(X,Y)]>=SEA)spawn(k,X,Y,17+ri(9))}count=[0,0,0,0];for(const u of units)count[u.r]++;return}
@@ -370,7 +401,7 @@ const map=$('map'),g=map.getContext('2d'),view={x:80,y:55,z:20};let vw=1,vh=1,dp
 const fit=()=>{const b=map.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);vw=b.width;vh=b.height;map.width=vw*dpr;map.height=vh*dpr;clampV()};
 const ro=new ResizeObserver(fit);ro.observe(map);
 function clampV(){view.z=cl(view.z,Math.min(vw/W,vh/H)*.95,80);const a=vw/2/view.z,b=vh/2/view.z;view.x=a*2>W?W/2:cl(view.x,a-2,W-a+2);view.y=b*2>H?H/2:cl(view.y,b-2,H-b+2)}
-function center(){let best=null;for(const v of vills.values())if(!best||v.pop>best.pop)best=v;if(best){view.x=best.x+1;view.y=best.y}else{view.x=W/2;view.y=H/2}view.z=Math.max(20,vw/46);clampV()}
+function center(){if(earth){view.x=W/2;view.y=H/2;view.z=0;return clampV()}let best=null;for(const v of vills.values())if(!best||v.pop>best.pop)best=v;if(best){view.x=best.x+1;view.y=best.y}else{view.x=W/2;view.y=H/2}view.z=Math.max(20,vw/46);clampV()}
 const toW=(x,y)=>[(x-vw/2)/view.z+view.x,(y-vh/2)/view.z+view.y];
 function zoom(k,x=vw/2,y=vh/2){const a=toW(x,y);view.z*=k;clampV();const b=toW(x,y);view.x+=a[0]-b[0];view.y+=a[1]-b[1];clampV()}
 const waves=Array.from({length:420},()=>[R()*W,R()*H,R()*6]);
@@ -388,7 +419,7 @@ function draw(al,now){
  for(const [y,o,k,x] of L){
   if(!k){const s=o.t===0?2.1:o.t===2?1.05:1.55,im=BSP[o.r][o.t],hg=s*72/64,X=o.x+.5-s/2,Y=o.t===2?o.y+1.02-hg:o.y+1.05-hg;if(o.p<1){g.globalAlpha=.45;g.drawImage(im,X,Y,s,hg);g.globalAlpha=1;const c=o.p;c&&g.drawImage(im,0,144*(1-c),128,144*c,X,Y+hg*(1-c),s,hg*c)}else g.drawImage(im,X,Y,s,hg);
    if(o.hp<o.mx*.95&&o.p>=1&&!tiny){g.fillStyle='#331a35';g.fillRect(o.x,Y-.15,1,.13);g.fillStyle='#ff6b4a';g.fillRect(o.x,Y-.15,Math.max(0,o.hp/o.mx),.13)}continue}
-  if(tiny){el(g,RACES[o.r].c,x,y,.42);continue}
+  if(tiny){el(g,RACES[o.r].c,x,y,Math.max(.42,1.4/z));continue}
   const sea=h[id(x,y)]<SEA,mv=Math.abs(o.x-o.px)+Math.abs(o.y-o.py)>.01,arm=o.job==='raid'||o.foe?1:0,s=(o.age<14?.55+o.age*.03:1)*.95,hg=s*1.2;
   if(sel===o){g.strokeStyle='#fff';g.lineWidth=.1;g.beginPath();g.ellipse(x,y,.6,.3,0,0,7);g.stroke()}
   g.save();g.translate(x,y);if(o.left)g.scale(-1,1);const im=SPR[o.r][arm][mv?(now/150+o.id|0)&1:0];
@@ -399,8 +430,9 @@ function draw(al,now){
  for(const t of tors){const x=t.px+(t.x-t.px)*al,y=t.py+(t.y-t.py)*al;for(let k=0;k<9;k++)el(g,'#d5e6e8b0',x+Math.sin(T*9+k*.8)*.25,y-k*.42,.25+k*.17,.16+k*.04)}
  for(const f of fx)drawFx(f,al,now);
  for(const d of drags){const x=d.px+(d.x-d.px)*al,y=d.py+(d.y-d.py)*al;el(g,'#0b1a2a55',x,y+2,1.6,.5);g.save();g.translate(x,y);d.left&&g.scale(-1,1);g.drawImage(drago[calm.matches?0:(now/220|0)&1],-2.6,-2,5.2,3.9);g.restore()}
- // Ortsnamen
+ // Ortsnamen und Kontinente
  g.setTransform(dpr,0,0,dpr,0,0);g.textAlign='center';g.font='700 14px "Alegreya Sans",sans-serif';g.lineJoin='round';
+ if(earth&&z<13){g.font=`600 ${cl(z*2.6,13,30)}px "Grenze Gotisch",Georgia,serif`;g.lineWidth=3;g.strokeStyle='#331a35b0';g.fillStyle='#fff';for(const [t,l,a] of PLACES){const q=geo(l,a),X=q[0]*z+ox,Y=(t==='Antarktis'?106.5:q[1])*z+oy;g.strokeText(t,X,Y);g.fillText(t,X,Y)}g.font='700 14px "Alegreya Sans",sans-serif'}
  if(z>7)for(const v of vills.values()){if(!vis(v.x,v.y))continue;const X=(v.x+.5)*z+ox,Y=(v.y+1.35)*z+oy+12,s=`${v.nm} ${v.pop}`;g.lineWidth=4;g.strokeStyle='#331a35';g.strokeText(s,X,Y);g.fillStyle=RACES[v.r].c;g.fillText(s,X,Y)}
  if(cur&&tool!=='look'){const [a,b]=cur;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(a*z+ox,b*z+oy,Math.max(6,(BR[brush]+.3)*z),0,7);g.stroke()}}
 function drawFx(f,al){const p=cl((f.t+(speed?al:0))/f.m,0,1),q=1-p;g.globalAlpha=1;
@@ -419,7 +451,7 @@ let toastT=0;function toast(s){const t=$('toast');t.textContent=s;t.hidden=false
 function inspect(x,y){let b=null,bd=1.1;around(x,y+.4,2,(u,d)=>{if(d<bd){bd=d;b=u}});if(!b){const B2=[[0,0],[0,1],[1,0],[-1,0]].map(d=>inb(x+d[0],y+d[1])&&B[id(x+d[0],y+d[1])]).find(Boolean);b=B2?vills.get(B2.v):null}sel=b||{ground:id(x,y)};info()}
 const JOB={food:'sammelt Nahrung',wood:'holt Holz',stone:'bricht Stein',build:'baut',raid:'zieht in den Krieg',settle:'sucht eine neue Heimat',home:'kehrt heim',walk:'ist unterwegs'};
 function info(){const s=sel;$('info').hidden=!s;if(!s)return;let t,p;
- if(s.ground!=null){const i=s.ground,v=h[i];t=gr[i]===2?'Lava':v<.3?'Tiefes Meer':v<SEA?'Flaches Wasser':tr[i]?'Wald':gr[i]===1?'Asche':gr[i]===3?'Verdorbener Boden':v<.44?'Strand':v<.66?'Wiese':v<.76?'Hügel':v<.92?'Berg':'Schneegipfel';p=fire[i]?'Hier brennt es.':v<SEA?'Nur Siedler und Krieger in Booten kommen hier durch.':v>=.84?'Zu steil zum Bauen.':gr[i]===2?'Tödlich für alle außer Dämonen.':'Hier kann gebaut werden.';const k=tOwn[i],o=k&&realms[k-1];if(terrOn&&o&&vills.has(o.id))p=`Gebiet der ${RACES[o.r].n}, gehört zu ${o.nm}${taken(o)?`, erobert von den ${RACES[o.orig].n}`:''}. `+p}
+ if(s.ground!=null){const i=s.ground,v=h[i];t=gr[i]===2?'Lava':v<.3?'Tiefes Meer':v<SEA?'Flaches Wasser':tr[i]?'Wald':gr[i]===1?'Asche':gr[i]===3?'Verdorbener Boden':v<.44?'Strand':bio[i]===2&&v<.76?'Eis und Schnee':bio[i]===1&&v<.66?'Wüste':v<.66?'Wiese':v<.76?'Hügel':v<.92?'Berg':'Schneegipfel';p=fire[i]?'Hier brennt es.':v<SEA?'Nur Siedler und Krieger in Booten kommen hier durch.':v>=.84?'Zu steil zum Bauen.':gr[i]===2?'Tödlich für alle außer Dämonen.':'Hier kann gebaut werden.';const k=tOwn[i],o=k&&realms[k-1];if(terrOn&&o&&vills.has(o.id))p=`Gebiet der ${RACES[o.r].n}, gehört zu ${o.nm}${taken(o)?`, erobert von den ${RACES[o.orig].n}`:''}. `+p}
  else if(s.nm&&s.food!=null){if(!vills.has(s.id)){t=s.nm;p='Dieses Dorf gibt es nicht mehr.'}else{t=s.nm;p=`${RACES[s.r].n}, gegründet im Jahr ${s.born}.${taken(s)?` Im Jahr ${s.won} von den ${RACES[s.orig].n} erobert.`:''} ${s.pop} Bewohner. Nahrung ${s.food|0}, Holz ${s.wood|0}, Stein ${s.stone|0}.`}}
  else{const v=vills.get(s.v);t=`${s.nm}, ${RACES[s.r].s}`;p=s.dead?`Mit ${s.age|0} Jahren verstorben. Siege: ${s.kills}.`:`${s.age|0} Jahre, ${v?'aus '+v.nm:'heimatlos'}. Leben ${Math.max(1,s.hp|0)} von ${RACES[s.r].hp}. ${s.foe?'Kämpft':s.job&&JOB[s.job]?s.nm+' '+JOB[s.job]:'Ruht'}.${s.kills?' Siege: '+s.kills+'.':''}${s.sick?' Ist krank.':''}`}
  if($('iT').textContent!==t)$('iT').textContent=t;if($('iP').textContent!==p)$('iP').textContent=p}
@@ -451,7 +483,7 @@ function panel(o){$('panel').hidden=!o;$('bPanel').setAttribute('aria-expanded',
 $('bPanel').onclick=()=>panel($('panel').hidden);
 function setTerr(o){terrOn=o;$('bTerr').setAttribute('aria-pressed',o);hud()}
 $('bTerr').onclick=()=>setTerr(!terrOn);
-$('bNew').onclick=()=>$('dlg').showModal();$('dNo').onclick=()=>$('dlg').close();
+$('bNew').onclick=()=>{$('dT').textContent='Die jetzige Welt geht dabei verloren.';$('dlg').showModal()};$('dNo').onclick=()=>$('dlg').close();
 $('dGo').onclick=()=>{$('dlg').close();genesis(+document.querySelector('[name=form]:checked').value,$('seedP').checked);logDirty=true;hud();save()};
 // Zeiger: ein Finger/Taste = Werkzeug, zwei Finger/rechte Taste = Karte
 const P=new Map();let last=null,pinch=0,pan=false,moved=0,start=null,pend=0;
@@ -474,9 +506,9 @@ addEventListener('keydown',e=>{if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey)
  if(d){view.x+=d[0];view.y+=d[1];clampV();e.preventDefault()}else if(k===' '&&!b){setSpeed(speed?0:lastSpeed);e.preventDefault()}else if(k==='g')setTerr(!terrOn);else if(k==='+')zoom(1.25);else if(k==='-')zoom(.8);else if(k==='Enter'&&e.target===map)use(view.x,view.y,true);else if(k>='1'&&k<='5')setSpeed(SP[+k])});
 // ---------- Speichern ----------
 const enc=a=>{let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]+35);return s},dec=(s,a)=>{for(let i=0;i<a.length;i++)a[i]=s.charCodeAt(i)-35};
-function pack(){return{hh:enc(Array.from(h,v=>Math.round(v*1000))),gr:enc(gr),tr:enc(tr),fire:enc(fire),lava:enc(lava),tick,nid,war:Array.from({length:16},(_,i)=>war[i]?1:0),log,speed:lastSpeed,view:{...view},auto:$('auto').checked,terr:terrOn,volc,tors,drags,
+function pack(){return{earth,bio:enc(bio),hh:enc(Array.from(h,v=>Math.round(v*1000))),gr:enc(gr),tr:enc(tr),fire:enc(fire),lava:enc(lava),tick,nid,war:Array.from({length:16},(_,i)=>war[i]?1:0),log,speed:lastSpeed,view:{...view},auto:$('auto').checked,terr:terrOn,volc,tors,drags,
  units:units.map(({foe,tb,...u})=>({...u,x:+u.x.toFixed(2),y:+u.y.toFixed(2),px:+u.x.toFixed(2),py:+u.y.toFixed(2),hp:+u.hp.toFixed(1),age:+u.age.toFixed(2)})),vills:[...vills.values()].map(({farms,site,...v})=>v),blds:blds.filter(b=>!b.dead)}}
-function unpack(d){dec(d.hh,h);for(let i=0;i<N;i++)h[i]/=1000;dec(d.gr,gr);dec(d.tr,tr);dec(d.fire,fire);dec(d.lava,lava);({tick,nid,war,log,volc,tors,drags,units,blds}=d);vills=new Map(d.vills.map(v=>[v.id,v]));B.fill(null);for(const b of blds)B[id(b.x,b.y)]=b;fires.clear();lavas.clear();for(let i=0;i<N;i++){dirty.add(i);if(fire[i])fires.add(i);if(gr[i]===2)lavas.add(i)}Object.assign(view,d.view);$('auto').checked=d.auto;setSpeed(d.speed||1);terrOn=d.terr!==false;$('bTerr').setAttribute('aria-pressed',terrOn);count=[0,0,0,0];for(const u of units)count[u.r]++;components();clampV()}
+function unpack(d){dec(d.hh,h);for(let i=0;i<N;i++)h[i]/=1000;dec(d.gr,gr);earth=!!d.earth;d.bio?dec(d.bio,bio):bio.fill(0);landV++;dec(d.tr,tr);dec(d.fire,fire);dec(d.lava,lava);({tick,nid,war,log,volc,tors,drags,units,blds}=d);vills=new Map(d.vills.map(v=>[v.id,v]));B.fill(null);for(const b of blds)B[id(b.x,b.y)]=b;fires.clear();lavas.clear();for(let i=0;i<N;i++){dirty.add(i);if(fire[i])fires.add(i);if(gr[i]===2)lavas.add(i)}Object.assign(view,d.view);$('auto').checked=d.auto;setSpeed(d.speed||1);terrOn=d.terr!==false;$('bTerr').setAttribute('aria-pressed',terrOn);count=[0,0,0,0];for(const u of units)count[u.r]++;components();clampV()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(pack()))}catch{}}
 setInterval(save,20000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>document.hidden&&save());
 // ---------- Schleife ----------
@@ -485,8 +517,9 @@ function frame(now){const dt=Math.min(.1,(now-prev)/1000);prev=now;
  if(speed){acc+=dt*10*speed;const t0=performance.now();while(acc>=1){step();acc--;if(performance.now()-t0>28){acc=Math.min(acc,1)%1;break}}}
  if(dirty.size)paint(dirty.size>4000?1e9:500);draw(cl(acc,0,1),now);if(now-hudT>300){hudT=now;hud()}requestAnimationFrame(frame)}
 let begun=false;
-function boot(d){if(begun)return;begun=true;fit();setSpeed(1);tools();let ok=false;for(const f of [()=>d&&d.hh?d:null,()=>JSON.parse(localStorage.getItem(KEY))]){try{const s=f();if(s&&s.hh){unpack(s);ok=true;break}}catch{}}
- if(!ok)genesis(0,true);panel(innerWidth>1000);requestAnimationFrame(t=>{prev=t;frame(t)});window.claude?.hot?.snapshot?.(pack)}
+function boot(d){if(begun)return;begun=true;fit();setSpeed(1);tools();let ok=false,fresh=false;for(const f of [()=>d&&d.hh?d:null,()=>JSON.parse(localStorage.getItem(KEY))]){try{const s=f();if(s&&s.hh){unpack(s);ok=true;if(!s.bio)fresh=true;break}}catch{}}
+ if(!ok)genesis(4,true);
+ if(fresh){$('dT').textContent='Neu: Du kannst jetzt auf einer kleinen Erde spielen. Deine jetzige Welt geht dabei verloren. Mit Abbrechen spielst du sie weiter.';$('dlg').showModal()}panel(innerWidth>1000);requestAnimationFrame(t=>{prev=t;frame(t)});window.claude?.hot?.snapshot?.(pack)}
 const hot=window.claude?.hot;hot?.ready?hot.ready(boot):boot(hot?.data??{});
 }
 </script></body></html>
