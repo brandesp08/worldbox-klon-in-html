@@ -707,9 +707,9 @@ const ease=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*ease(cl(t,0,1));
 const swing=(p,rest,up,down)=>p<.3?mix(rest,up,p/.3):p<.55?mix(up,down,(p-.3)/.25):mix(down,rest,(p-.55)/.45);
 const WORK={wood:3,stone:4,food:5,build:6,craft:6,plant:4};
 function drawUnit(o,x,y,al,now){
- const still=calm.matches,sea=h[id(x,y)]<SEA,mv=speed>0&&Math.abs(o.x-o.px)+Math.abs(o.y-o.py)>.01,kid=o.age<ADULT,arm=!kid&&(o.job==='raid'||o.foe),s=(kid?.5+o.age*.028:1)*.95*(has(o,1)?1.25:1),hg=s*1.2,T=still?0:now/1000+o.id*.37,w=wpn(o);
+ const still=calm.matches,sea=h[id(x,y)]<SEA,mv=speed>0&&Math.abs(o.x-o.px)+Math.abs(o.y-o.py)>.002,kid=o.age<ADULT,arm=!kid&&(o.job==='raid'||o.foe),s=(kid?.5+o.age*.028:1)*.95*(has(o,1)?1.25:1),hg=s*1.2,T=still?0:now/1000+o.id*.37,w=wpn(o);
  if(sel===o){g.strokeStyle='#fff';g.lineWidth=.1;g.beginPath();g.ellipse(x,y,.6,.3,0,0,7);g.stroke()}
- const im=fig(o.r,kid?6+o.id%4:arm?5:o.job==='trade'?4:o.id%4,mv?(now/150+o.id|0)&1:0,o.id>>2&3,view.z*dpr>46?1:0);
+ const im=fig(o.r,kid?6+o.id%4:arm?5:o.job==='trade'?4:o.id%4,mv?(now/240+o.id|0)&1:0,o.id>>2&3,view.z*dpr>46?1:0);
  g.save();g.translate(x,y);
  if(sea&&o.boat){const L=o.ship||0,W2=[1.5,1.7,2.2,2.8][L];
   if(mv&&!still){g.strokeStyle='#e6fff8';g.lineWidth=.06;const b=o.left?1:-1;for(let k=0;k<3;k++){const p=(T*.7+k/3)%1;g.globalAlpha=(1-p)*.6;g.beginPath();g.moveTo(b*(W2*.35+p*1.3),-.1-p*.25);g.quadraticCurveTo(b*(W2*.4+p*1.5),.05,b*(W2*.35+p*1.3),.2+p*.3);g.stroke()}g.globalAlpha=1}
@@ -717,7 +717,7 @@ function drawUnit(o,x,y,al,now){
  if(o.left)g.scale(-1,1);
  const atk=o.at!=null?(tick-o.at+al)/(w===2?13:9):9,hit=o.ht!=null?(tick-o.ht+al)/4:9,joy=o.joy>tick&&!mv&&!o.foe,work=!mv&&o.w>0&&Math.abs(o.x-o.tx)+Math.abs(o.y-o.ty)<.6&&WORK[o.job],play=kid&&o.job==='play'&&!mv;
  let dy=0,rot=0,sx=1,sy=1;
- if(!still){if(mv){dy=-Math.abs(Math.sin(T*9))*.07;rot=Math.sin(T*9)*.055+(arm?.08:0)}else{sy=1+Math.sin(T*2.2)*.025;sx=2-sy}
+ if(!still){if(mv){dy=-Math.abs(Math.sin(T*6))*.07;rot=Math.sin(T*6)*.055+(arm?.08:0)}else{sy=1+Math.sin(T*2.2)*.025;sx=2-sy}
   if(joy){const j=Math.abs(Math.sin(T*6));dy=-j*.45;sy=.94+j*.1;rot=Math.sin(T*6)*.12}
   if(play){const j=(T*.55)%2;if(j<.5){dy=-Math.sin(j*Math.PI*2)*.55;if(o.id%2)rot=ease(j*2)*Math.PI*2}}
   if(work)rot=Math.max(0,Math.sin(T*5))*.13;if(atk<1&&w===0)rot=Math.sin(atk*Math.PI)*.2;if(hit<1){dy-=Math.sin(hit*Math.PI)*.12;rot-=.22*(1-hit)}
@@ -833,7 +833,7 @@ function sendTrader(v,free){let best=null,top=1;const f=fleet(v),best0=f[3]?60:f
  if(!best)return;const u=free.find(u=>u.job!=='trade'&&!u.sick);if(!u||!board(u,v,best.sea))return;v[GK[best.k]]-=best.q;u.job='trade';u.tv=best.t.id;u.cargo={k:best.k,q:best.q,r:v.r};u.purse=0;u.back=0;u.go=2600}
 function unload(u,v){if(u.cargo)v[GK[u.cargo.k]]=(v[GK[u.cargo.k]]||0)+u.cargo.q;v.gold=(v.gold||0)+(u.purse||0);if(v.id===u.v){bump(u,'trip');bump(u,'earn',u.purse||0);if(u.st.trip===1)life(u,'erste Handelsreise')}u.cargo=null;u.purse=0;u.job=''}
 function trade(u){const v=vills.get(u.v);if(!v){u.cargo=null;u.purse=0;u.job='';return}
- if(u.go--<=0){if(u.back)return unload(u,v);u.back=1;u.go=2600}
+ if((u.go-=.5)<=0){if(u.back)return unload(u,v);u.back=1;u.go=2600}
  const t=u.back?v:vills.get(u.tv);if(!t||!u.back&&isWar(u.r,t.r)){u.back=1;return}
  if(Math.hypot(t.x+.5-u.x,t.y+.9-u.y)>1.2){move(u,t.x+.5,t.y+.9);return}
  if(u.back)return unload(u,v);
@@ -871,8 +871,10 @@ let grid=[],GW=W>>3,GH=(H>>3)+1;
 function regrid(){for(let i=0;i<GW*GH;i++)grid[i]?grid[i].length=0:grid[i]=[];for(const u of units)grid[(u.y>>3)*GW+(u.x>>3)].push(u)}
 function around(x,y,d,f){const a=Math.max(0,x-d>>3),b=Math.min(GW-1,x+d>>3),c=Math.max(0,y-d>>3),e=Math.min(GH-1,y+d>>3);for(let j=c;j<=e;j++)for(let i=a;i<=b;i++)for(const u of grid[j*GW+i]){if(u.dead)continue;const q=Math.hypot(u.x-x,u.y-y);if(q<=d)f(u,q)}}
 function pass(u,x,y){if(x<.2||y<.2||x>=W-.2||y>=H-.2)return false;const i=id(x,y);if(gr[i]===2&&u.r!==2&&gr[id(u.x,u.y)]!==2)return false;return h[i]>=SEA||u.boat||h[id(u.x,u.y)]<SEA}
+// Lauftempo an Land und Fahrt auf See, als Anteil des Grundtempos. Zeitlimits (u.go) laufen passend langsamer.
+const WALK=.55,SAIL=.5;
 function move(u,x,y){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(d<.12)return true;const i=id(u.x,u.y);
- let s=RACES[u.r].spd*(h[i]<SEA?SHIPV[u.boat?u.ship||0:0]:h[i]>.84?.35:h[i]>.76?.48:h[i]>.66?.65:1)*(has(u,2)?1.45:1)*(u.age<ADULT?.85:u.job==='trade'?1.8:1)*(u.slow>tick?.55:1);s=Math.min(s,d);let a=Math.atan2(dy,dx);
+ let s=RACES[u.r].spd*(h[i]<SEA?SAIL*SHIPV[u.boat?u.ship||0:0]:WALK*(h[i]>.84?.35:h[i]>.76?.48:h[i]>.66?.65:1))*(has(u,2)?1.45:1)*(u.age<ADULT?.85:u.job==='trade'?1.8:1)*(u.slow>tick?.55:1);s=Math.min(s,d);let a=Math.atan2(dy,dx);
  for(const o of [0,.7,1.4,2.1]){const A=a+o*u.side,X=u.x+Math.cos(A)*s,Y=u.y+Math.sin(A)*s;if(pass(u,X,Y)){if(Math.abs(X-u.x)>.01)u.left=X<u.x?1:0;u.x=X;u.y=Y;return d<.3}}
  u.side=-u.side;return false}
 function spot(u,v,d,f){const c=comp[id(u.x,u.y)];for(let k=0;k<30;k++){const x=v.x+ri(d*2+1)-d,y=v.y+ri(d*2+1)-d;if(inb(x,y)&&comp[id(x,y)]===c&&gr[id(x,y)]!==2&&f(id(x,y)))return[x,y]}return null}
@@ -935,11 +937,11 @@ function live(u){
  if(f&&!f.dead){const d=Math.hypot(f.x-u.x,f.y-u.y);if(d<=WRNG[wpn(u)]){if(!u.cd)strike(u,f)}else move(u,f.x,f.y);return}
  if(!u.job)return think(u);
  if(u.job==='raid'){const v=vills.get(u.tv);if(!v||!isWar(u.r,v.r)){u.job='home';const e=vills.get(u.v);if(e){u.tx=e.x+.5;u.ty=e.y+.5}u.go=900;return}
-  if(!u.go--){u.job='';return}
+  if((u.go-=.5)<=0){u.job='';return}
   if((tick+u.id)%10===0||!u.tb||u.tb.dead){u.tb=null;let bd=7;for(const b of blds)if(b.v===v.id&&!b.dead){const d=Math.hypot(b.x+.5-u.x,b.y+.5-u.y);if(d<bd){bd=d;u.tb=b}}}
   const b=u.tb;if(b){if(Math.hypot(b.x+.5-u.x,b.y+.5-u.y)<=WRNG[wpn(u)]+.2){if(!u.cd){const w=shot(u,b.x+.5,b.y+.5);hurtB(b,q.dmg*[.8,.85,1.5][w],u.r);if(u.r===2&&R()<.12)ignite(id(b.x,b.y))}}else move(u,b.x+.5,b.y+.5)}else move(u,v.x+.5,v.y+.5);return}
  if(u.job==='trade')return trade(u);
- if(u.go--<=0){u.job='';return}
+ if((u.go-=.5)<=0){u.job='';return}
  if(move(u,u.tx,u.ty)){if(u.job==='settle'){const v=nearV(u.x,u.y,u.r,6);u.job='';if(v)u.v=v.id;else if(canBuild(id(u.x,u.y)))found(u);return}
   if(u.w-->0)return;finish(u)}}
 const wet=i=>{const x=i%W,y=i/W|0;for(let d=0;d<4;d++){const X=x+D8[d][0],Y=y+D8[d][1];if(inb(X,Y)&&h[id(X,Y)]<SEA)return true}return false};
