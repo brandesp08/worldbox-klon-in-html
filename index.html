@@ -162,10 +162,17 @@ function shadeTile(i,S,D,ox,oy,dw){
 function tileImg(i){shadeTile(i,TS,px,0,0,TS);lc.putImageData(img,(i%W)*TS,(i/W|0)*TS);const c=chunks.get((i/W/CS|0)*100+(i%W/CS|0));if(c)c.old=true}
 // ---------- Nahansicht ----------
 // Beim Heranzoomen wird das Land stückweise in hoher Auflösung gemalt, mit Halmen, Blumen, Steinen, Muscheln und Korallen.
-let CZ=19;const CS=8,CP=48,chunks=new Map(),cTmp=document.createElement('canvas');cTmp.width=cTmp.height=CS*32;const cx2=cTmp.getContext('2d'),cImg=cx2.createImageData(CS*32,CS*32);
-function chunkArt(cx,cy,c){c??=document.createElement('canvas');c.width=c.height=CS*CP;const x=c.getContext('2d');cImg.data.fill(0);
- for(let b=0;b<CS;b++)for(let a=0;a<CS;a++){const X=cx*CS+a,Y=cy*CS+b;if(inb(X,Y))shadeTile(Y*W+X,32,cImg.data,a*32,b*32,CS*32)}
- cx2.putImageData(cImg,0,0);x.imageSmoothingQuality='high';x.drawImage(cTmp,0,0,CS*CP,CS*CP);x.setTransform(CP,0,0,CP,-cx*CS*CP,-cy*CS*CP);
+let CZ=19;const CS=8,CP=48,chunks=new Map(),CB=CS*32,CD=CS*CP,cBuf=new Uint8ClampedArray(CB*CB*4),cImg=new ImageData(CD,CD);
+// Safari zeichnet verzögert: Eine gemeinsame Zwischen-Leinwand zeigte dort den Untergrund fremder Kacheln.
+// Darum wird im Speicher vergrößert, und eine Leinwand kommt erst eine Weile nach ihrem letzten Einsatz wieder dran.
+const cPool=[],freeC=c=>cPool.push([c,performance.now()]),newC=()=>{if(cPool.length&&performance.now()-cPool[0][1]>400)return cPool.shift()[0];const c=document.createElement('canvas');c.width=c.height=CD;return c};
+const cPos=Array.from({length:CD},(_,i)=>{const f=Math.max(0,(i+.5)*32/CP-.5),a=f|0;return[a,f-a]});
+function enlarge(rows){const o=cImg.data,S=cBuf,last=rows*32-1;o.fill(0);for(let y=0;y<rows*CP;y++){const [b,v]=cPos[y],A=b*CB*4,B=Math.min(last,b+1)*CB*4;let k=y*CD*4;
+ for(let x=0;x<CD;x++){const [a,u]=cPos[x],m=a*4,n=Math.min(CB-1,a+1)*4,p=(1-u)*(1-v),q=u*(1-v),r=(1-u)*v,t=u*v;for(let e=0;e<3;e++)o[k++]=S[A+m+e]*p+S[A+n+e]*q+S[B+m+e]*r+S[B+n+e]*t;o[k++]=255}}}
+const dropChunks=()=>{for(const c of chunks.values())freeC(c.c);chunks.clear()};
+function chunkArt(cx,cy){const c=newC(),x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;
+ for(let b=0;b<CS;b++)for(let a=0;a<CS;a++){const X=cx*CS+a,Y=cy*CS+b;if(inb(X,Y))shadeTile(Y*W+X,32,cBuf,a*32,b*32,CB)}
+ enlarge(Math.min(CS,H-cy*CS));x.putImageData(cImg,0,0);x.setTransform(CP,0,0,CP,-cx*CS*CP,-cy*CS*CP);
  for(let Y=cy*CS-1;Y<=cy*CS+CS;Y++)for(let X=cx*CS-1;X<=cx*CS+CS;X++)if(inb(X,Y))decals(x,X,Y);return c}
 function decals(x,X,Y){const i=Y*W+X,v=h[i],K=bio[i],G=gr[i],wood1=tr[i]>0;let sd=i*2654435761|0;const q=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},q2=a=>(q()-.5)*2*a;
  const zone=ns(X*2.300,Y*2.300);
@@ -226,8 +233,9 @@ function drawLand(x0,y0,x1,y1,z){const X0=Math.max(0,x0/CS|0),Y0=Math.max(0,y0/C
  if(!miss)cOn=true;else if(miss>all*.3)cOn=false;
  cA=cl(cA+(cOn?dt/350:-dt/200),0,1);const A=cA*cl((z-CZ)/2,0,1);
  if(A>0){for(const [c,a,b] of show){g.globalAlpha=A*Math.min(1,(now-c.b)/300);g.drawImage(c.c,a*CS,b*CS,CS+.02,CS+.02)}g.globalAlpha=1}
- todo.sort((a,b)=>a[0]-b[0]);for(const [,a,b,k,c] of todo){if(c&&now-c.m<700)continue;chunks.set(k,{c:chunkArt(a,b,c&&c.c),t:now,m:now,b:c?c.b:now,old:false});if(performance.now()-now>7)break}
- const max=(X1-X0+3)*(Y1-Y0+3)+12;if(chunks.size>max)for(const [k] of [...chunks].filter(e=>e[1].t<now).sort((a,b)=>a[1].t-b[1].t).slice(0,chunks.size-max))chunks.delete(k)}
+ todo.sort((a,b)=>a[0]-b[0]);for(const [,a,b,k,c] of todo){if(c&&now-c.m<700)continue;chunks.set(k,{c:chunkArt(a,b),t:now,m:now,b:c?c.b:now,old:false});if(c)freeC(c.c);if(performance.now()-now>7)break}
+ const max=(X1-X0+3)*(Y1-Y0+3)+12;if(chunks.size>max)for(const [k] of [...chunks].filter(e=>e[1].t<now).sort((a,b)=>a[1].t-b[1].t).slice(0,chunks.size-max)){freeC(chunks.get(k).c);chunks.delete(k)}
+ while(cPool.length>24&&now-cPool[0][1]>400)cPool.shift()[0].width=0}
 // ---------- Lebendiges Meer ----------
 const pods=()=>Array.from({length:W*H/184|0},(_,k)=>[R()*W,R()*H,R()*9,k%5]);let POD=pods();
 function drawSea(x0,y0,x1,y1,z,T){
@@ -253,7 +261,7 @@ function bakeTree(j){const [x,y,w,t]=treeAt(j);wc.drawImage(treeImg(treeKind(j),
 function tileTrees(i){const tx=i%W,ty=i/W|0;wc.clearRect(tx*TS,ty*TS,TS,TS);let any=false;
  for(let b=0;b<4;b++)for(let a=-1;a<2;a++){const j=i+a+b*W;if(!inb(tx+a,ty+b)||!tr[j])continue;if(!any){any=true;wc.save();wc.beginPath();wc.rect(tx*TS,ty*TS,TS,TS);wc.clip()}bakeTree(j)}
  if(any)wc.restore()}
-function paint(limit){if(dirty.size>N/2)chunks.clear();let n=0;for(const i of dirty){dirty.delete(i);woodD.add(i);tileImg(i);if(++n>=limit)break}
+function paint(limit){if(dirty.size>N/2)dropChunks();let n=0;for(const i of dirty){dirty.delete(i);woodD.add(i);tileImg(i);if(++n>=limit)break}
  if(woodD.size>N/3){woodD.clear();wc.clearRect(0,0,W*TS,H*TS);for(let i=0;i<N;i++)if(tr[i])bakeTree(i);return}
  n=0;for(const i of woodD){woodD.delete(i);tileTrees(i);if(++n>=limit*2)break}}
 // ---------- Reichsgebiete ----------
@@ -591,7 +599,7 @@ const huge=()=>W>300;
 function sizeWorld(w,q){if(w===W&&q===H)return;W=w;H=q;N=W*H;const b=huge();TS=b?8:16;PT=b?3:6;CZ=b?15:19;NEAR=b?14:15;
  h=new Float32Array(N);gr=new Uint8Array(N);tr=new Uint8Array(N);fire=new Uint8Array(N);lava=new Uint8Array(N);bio=new Uint8Array(N);comp=new Uint16Array(N);B=new Array(N).fill(null);
  land.width=wood.width=W*TS;land.height=wood.height=H*TS;img=lc.createImageData(TS,TS);px=img.data;PW=W*PT;PH=H*PT;terr.width=PW;terr.height=PH;tImg=tc.createImageData(PW,PH);tPx=new Uint32Array(tImg.data.buffer);pOwn=new Uint8Array(PW*PH);tOwn=new Uint8Array(N);terrSig='';GW=W>>3;GH=(H>>3)+1;grid=[];
- dirty.clear();woodD.clear();chunks.clear();waves=ripples();POD=pods()}
+ dirty.clear();woodD.clear();dropChunks();waves=ripples();POD=pods()}
 function makeEarth(){place=NEWF();const Z=W/160,Q=W/200;
  let cov=new Float32Array(27600),i=0;for(const m of EARTH.matchAll(/([a-j])(\d*)/g)){const v=(m[1].charCodeAt(0)-97)/9;for(let k=+(m[2]||1);k--;)cov[i++]=v}
  if(Q>1){const b=cov,e=noise(),f=noise();cov=new Float32Array(N);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=cl((x+.5)/Q-.5,0,198.99),v=cl((y+.5)/Q-.5,0,136.99),a=u|0,d=v|0,s=u-a,t=v-d,k=d*200+a,c=(b[k]*(1-s)+b[k+1]*s)*(1-t)+(b[k+200]*(1-s)+b[k+201]*s)*t;cov[y*W+x]=c<.04||c>.98?c:cl((c-.45)*1.9+.45+(e(x/4,y/4)-.5)*.5+(f(x/1.7,y/1.7)-.5)*.3,0,1)}}
