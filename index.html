@@ -415,19 +415,20 @@ const TW=1.72,TH=TW*4/3,treeAt=j=>{const s=1+nz[j&4095]*.3;return [j%W+.5+nz[j*3
 // Figuren in Einzelteilen: Stiefel mit Schnüren, Stoffe mit Falten und Stickerei, Hände, Gesichter, Haare Strähne für Strähne.
 // Kleidung: 0 bis 3 Alltag, 4 Händler, 5 Krieger, 6 bis 9 Kinder (Zwergenkinder ohne Bart). v: vier Farbspielarten. Bildfläche 40x48.
 const tint=(c,f)=>{const n=parseInt(c.length<5?c[1]+c[1]+c[2]+c[2]+c[3]+c[3]:c.slice(1,7),16),t=f>0?[255,246,226]:[28,11,36],a=Math.abs(f),m=(s,k)=>Math.round((n>>s&255)*(1-a)+t[k]*a);return`rgb(${m(16,0)},${m(8,1)},${m(0,2)})`};
-function figure(r,o,f,v=0,sc=2){const kid=o>5;if(kid)o-=6;return cv(40,48,x=>{x.translate(20,46.500);x.scale(.905,.905);x.translate(-20,-46.500);
+// f=1: Rumpf ohne Arme, Beine und Schatten. Die zeichnet limbs() beim Gehen Bild für Bild dazu, limb merkt sich Farben und Maße.
+function figure(r,o,f,v=0,sc=2){const kid=o>5;if(kid)o-=6;const limb={legs:null,arms:[]},out=cv(40,48,x=>{x.translate(20,46.500);x.scale(.905,.905);x.translate(-20,-46.500);
  let sd=r*991+o*97+v*31+7;const q=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},q2=a=>(q()-.5)*2*a;
- const a=f?3:-3,grd=(c,L=9,E=31)=>{const G=x.createLinearGradient(L,0,E,6);G.addColorStop(0,tint(c,.3));G.addColorStop(.42,c);G.addColorStop(1,tint(c,-.34));return G};
+ const a=-3,grd=(c,L=9,E=31)=>{const G=x.createLinearGradient(L,0,E,6);G.addColorStop(0,tint(c,.3));G.addColorStop(.42,c);G.addColorStop(1,tint(c,-.34));return G};
  const li=(c,w,d)=>{x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.stroke(new Path2D(d))};
  const sh=(d,c,inner,L,E)=>{const p=new Path2D(d);x.fillStyle=grd(c,L,E);x.fill(p);if(inner){x.save();x.clip(p);inner();x.restore()}x.strokeStyle=tint(c,-.55);x.lineWidth=.45;x.lineJoin='round';x.stroke(p)};
  const hairs=(n,x0,x1,y0,y1,c,b=1.500)=>{for(let i=0;i<n;i++){const u=x0+(i+.5)/n*(x1-x0),w=q2(b);li(tint(c,q()*.85-.42),.25+q()*.3,`M${u} ${y0+q2(.8)}Q${u+w} ${(y0+y1)/2} ${u+q2(b)} ${y1+q2(1)}`)}};
  const folds=(n,y0,y1,c,x0=9,x1=31)=>{for(let i=0;i<n;i++){const u=x0+(i+.5)/n*(x1-x0),e=20+(u-20)*.62;li(tint(c,i%2?-.32:.28),i%2?.7:.4,`M${e} ${y0}Q${(e+u)/2+q2(.6)} ${(y0+y1)/2} ${u} ${y1}`)}};
  const cloth=(c,y0,y1)=>{x.globalAlpha=.16;for(let y=y0;y<y1;y+=.8)li(tint(c,-.6),.18,`M4 ${y}H36`);for(let u=5;u<36;u+=.8)li(tint(c,.6),.15,`M${u} ${y0}V${y1}`);x.globalAlpha=1};
  const stitch=(y,x0,x1,c,c2)=>{li(c,1.150,`M${x0} ${y}H${x1}`);for(let u=x0+.8;u<x1;u+=1.700){poly(x,c2,u-.5,y,u,y-.5,u+.5,y,u,y+.5)}};
- const legs=(c,boot,w=4.600,d=3)=>{for(const s of [-1,1]){const A=20+s*d,E=A+s*a*.75;sh(`M${A-w/2} 32L${A+w/2} 32L${E+w*.42} 41L${E-w*.42} 41Z`,c,()=>{cloth(c,32,41);li(tint(c,-.4),.45,`M${A-1.500} 37q1.500 1 3 0`);li(tint(c,.3),.4,`M${A-1.300} 34L${E-1.200} 40`)},A-3,A+3);
+ const legs=(c,boot,w=4.600,d=3)=>{limb.legs=[c,boot,w,d,r===2];if(f)return;for(const s of [-1,1]){const A=20+s*d,E=A+s*a*.75;sh(`M${A-w/2} 32L${A+w/2} 32L${E+w*.42} 41L${E-w*.42} 41Z`,c,()=>{cloth(c,32,41);li(tint(c,-.4),.45,`M${A-1.500} 37q1.500 1 3 0`);li(tint(c,.3),.4,`M${A-1.300} 34L${E-1.200} 40`)},A-3,A+3);
   const h1=w*.56;sh(`M${E-h1} 38.6h${h1*2}l.2 3.8q1.300 .4 1.300 2.300h${-(h1*2+2.200)}q-.6-2.600 .5-6.100Z`,boot,()=>{li(tint(boot,.35),.5,`M${E-h1+.7} 39.500v4`);for(let k=0;k<3;k++)li(tint(boot,.55),.25,`M${E-.9} ${40+k*1.100}l1.800 .7`)},E-3,E+3);li(tint(boot,-.7),.8,`M${E-h1-.4} 44.700h${h1*2+2}`);li(tint(boot,.25),.9,`M${E-h1} 38.900h${h1*2}`)}};
  // Arm mit Ärmel, Bündchen und Hand; die rechte Hand hält Waffe oder Werkzeug
- const arm=(s,c,skin,cuff,w=4.200,y=22)=>{const hx=20+s*12.500,hy=29.500+(s>0?-1.500:0)+(f?s:-s)*.5,d=`M${20+s*7.800} ${y}Q${20+s*12} ${y+2.500} ${hx-s*.3} ${hy-1.500}`;li(tint(c,-.55),w+.8,d);li(c,w,d);x.save();x.translate(-w*.2,-.2);li(tint(c,.24),w*.35,d);x.restore();li(tint(c,-.32),.4,`M${20+s*9.500} ${y+2.800}l${s*1.800}-1.300`);li(tint(c,-.32),.4,`M${20+s*10.500} ${y+4.500}l${s*1.900}-.8`);
+ const arm=(s,c,skin,cuff,w=4.200,y=22)=>{limb.arms[s>0?1:0]=[c,skin,cuff,w,y];if(f)return;const hx=20+s*12.500,hy=29.500+(s>0?-1.500:0)-s*.5,d=`M${20+s*7.800} ${y}Q${20+s*12} ${y+2.500} ${hx-s*.3} ${hy-1.500}`;li(tint(c,-.55),w+.8,d);li(c,w,d);x.save();x.translate(-w*.2,-.2);li(tint(c,.24),w*.35,d);x.restore();li(tint(c,-.32),.4,`M${20+s*9.500} ${y+2.800}l${s*1.800}-1.300`);li(tint(c,-.32),.4,`M${20+s*10.500} ${y+4.500}l${s*1.900}-.8`);
   el(x,tint(skin,-.5),hx,hy+.6,2.050,2.150);el(x,skin,hx,hy+.5,1.750,1.850);el(x,tint(skin,.3),hx-.6,hy,.75,.7);for(let k=0;k<3;k++)li(tint(skin,-.35),.25,`M${hx-.9+k*.8} ${hy+1.200}v.9`);el(x,skin,hx-s*1.500,hy+.2,.6,.9);el(x,cuff,hx-s*.3,hy-1.400,w*.52,.85);el(x,tint(cuff,.4),hx-s*.3-.5,hy-1.600,w*.25,.35)};
  const face=(c,cx,cy,rx,ry)=>{el(x,tint(c,-.55),cx,cy,rx+.35,ry+.35);const G=x.createRadialGradient(cx-rx*.35,cy-ry*.4,1,cx,cy,rx*1.250);G.addColorStop(0,tint(c,.3));G.addColorStop(.5,c);G.addColorStop(1,tint(c,-.25));x.fillStyle=G;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill()};
  const eyes=(cy,d,iris,brow,k=1)=>{const m=(kid?1.200:1)*k;for(const s of [-1,1]){const u=20+s*d;el(x,'#fffdf6',u,cy,1.750*m,1.900*m);el(x,iris,u+.1,cy+.15,1.250*m,1.450*m);el(x,'#1a0f1e',u+.1,cy+.2,.7*m,.85*m);el(x,'#fff',u-.35,cy-.45,.45*m);el(x,'#fff9',u+.5,cy+.75,.25*m);li('#2a1626',.65,`M${u-1.900*m} ${cy-.5}Q${u} ${cy-2.500*m} ${u+1.900*m} ${cy-.4}`);if(brow)li(brow,.75,`M${u-1.700} ${cy-3+(s<0?0:.2)}q1.600-1 3.300-.1`)}};
@@ -436,7 +437,7 @@ function figure(r,o,f,v=0,sc=2){const kid=o>5;if(kid)o-=6;return cv(40,48,x=>{x.
  const pouch=(u,y,c)=>{sh(`M${u-2} ${y}h4l.7 3.200q-2.700 2-5.400 0Z`,c,null,u-3,u+3);li(tint(c,.5),.4,`M${u-1.900} ${y+1.200}h3.800`);el(x,'#ffd860',u,y+1.500,.45)};
  const gem=(u,y,s,c)=>{el(x,'#8a5a1e',u,y,s+.6);el(x,'#ffd860',u,y,s+.35);el(x,c,u,y,s);el(x,'#fff',u-s*.3,y-s*.35,s*.32)};
  const petal=(u,y,s,c,m='#ffe27a')=>{for(let k=0;k<5;k++)el(x,k%2?c:tint(c,.2),u+Math.cos(k*1.257+.3)*s*.75,y+Math.sin(k*1.257+.3)*s*.75,s*.55);el(x,m,u,y,s*.42)};
- el(x,'#0b1a2a2e',20.500,45,12.500,3.200);el(x,'#0b1a2a48',20.500,45,9.500,2.200);
+ if(!f){el(x,'#0b1a2a2e',20.500,45,12.500,3.200);el(x,'#0b1a2a48',20.500,45,9.500,2.200)}
  if(o===4){const c=['#8a4b2c','#c9a35a','#5a1f30','#6b4a3a'][r];for(const [u,k] of [[6,'#d9564a'],[9.500,'#5fa8d0'],[13,'#e8c050']]){rr(x,tint(k,-.45),u-1.800,9.500,3.700,7,1.700);rr(x,k,u-1.500,9.800,3.100,6.500,1.500);el(x,tint(k,.4),u,11,1.300,.8);el(x,tint(k,-.4),u,11,.5,.3)}sh('M4 17Q4 15 7 15H15V37H7Q3 37 3 33Z',c,()=>{cloth(c,15,37);hairs(7,4,15,16,37,c)},2,16);li('#e8d3a0',1,'M3.500 22H15');li('#e8d3a0',1,'M3.500 31H15');rr(x,'#ffd860',7.500,21,2,2,.3);rr(x,'#ffd860',7.500,30,2,2,.3);sh('M4 26h8v4.500q-4 1.500-8 0Z',tint2(c),null,3,13)}
  if(r===0){
   const SK=['#f3c49a','#c98a5e','#f7d3b0','#8a5a3c','#e2ac7c','#6b4430'],skin=SK[(o*3+v*2+(v>>1))%6],HA=['#6b3a24','#2e1d1a','#c9853a','#1f1518','#a8452a','#8a8078'],hair=HA[(o+v*2+(v>>1))%5],iris=['#4a86b8','#5a8a4a','#7a4a2a','#4a5a78'][v];
@@ -491,8 +492,8 @@ function figure(r,o,f,v=0,sc=2){const kid=o>5;if(kid)o-=6;return cv(40,48,x=>{x.
   const C=[['#4a2636','#5a3a2a','#2f4a4a','#4a2a5a'],['#3a2034','#5a1f2e','#23404a','#4a3a20'],['#6a4634','#4a3a4a','#5a5a34','#6a2f2f'],['#e8a02e','#3f8a7a','#b83a5a','#7a5ac0'],['#287070','#7a2a4a','#5a4a9a','#8a5a24'],['#3a2030','#3a2030','#3a2030','#3a2030']][o][v];
   const scales=(n,x0,x1,y0,y1)=>{for(let k=0;k<n;k++){const u=x0+q()*(x1-x0),y=y0+q()*(y1-y0);li(tint(S,-.35),.35,`M${u-.7} ${y}q.7 .9 1.400 0`)}};
   if(o===5||(v===2&&!kid))for(const s of [-1,1])sh(`M${20+s*6} 22Q${20+s*12} 10 ${20+s*18.500} 9Q${20+s*18} 15 ${20+s*19} 20Q${20+s*15.500} 19.500 ${20+s*15.500} 24.500Q${20+s*12} 23 ${20+s*10.500} 28Z`,tint2(S,-.3),()=>{for(const [e,y] of [[18.500,9],[19,20],[15.500,24.500]])li(tint(S,-.6),.7,`M${20+s*6} 22L${20+s*e} ${y}`)});
-  {const w=f?1.500:-1;li(tint(S,-.55),3.400,`M14 35Q${3+w} 41 5 28`);li(S,2.500,`M14 35Q${3+w} 41 5 28`);li(tint(S,.3),.6,`M13 34.500Q${3.500+w} 39.500 4.500 29`);for(let k=0;k<4;k++)li(tint(S,-.4),.4,`M${11-k*1.700} ${36.500+k*.2}l-.5 2`);sh('M5 20.500Q9.500 24 8 28.500L5 27L2 28.500Q.5 24 5 20.500Z',tint2(S,-.2))}
-  legs(o===2?'#5a4438':tint2(S,-.25),'#2a1826',5,3.800);for(const s of [-1,1])for(let k=0;k<2;k++)poly(x,'#fff0d8',20+s*3.800+s*a*.75-1.500+k*2.300,44.900,20+s*3.800+s*a*.75-.6+k*2.300,43.500,20+s*3.800+s*a*.75+.3+k*2.300,44.900);
+  {const w=-1;li(tint(S,-.55),3.400,`M14 35Q${3+w} 41 5 28`);li(S,2.500,`M14 35Q${3+w} 41 5 28`);li(tint(S,.3),.6,`M13 34.500Q${3.500+w} 39.500 4.500 29`);for(let k=0;k<4;k++)li(tint(S,-.4),.4,`M${11-k*1.700} ${36.500+k*.2}l-.5 2`);sh('M5 20.500Q9.500 24 8 28.500L5 27L2 28.500Q.5 24 5 20.500Z',tint2(S,-.2))}
+  legs(o===2?'#5a4438':tint2(S,-.25),'#2a1826',5,3.800);if(!f)for(const s of [-1,1])for(let k=0;k<2;k++)poly(x,'#fff0d8',20+s*3.800+s*a*.75-1.500+k*2.300,44.900,20+s*3.800+s*a*.75-.6+k*2.300,43.500,20+s*3.800+s*a*.75+.3+k*2.300,44.900);
   arm(-1,o===1||o===4?C:S,S,'#ffb03a',4.800,21.500);
   sh('M8.500 20Q20 16.500 31.500 20Q31 30 27.500 38Q20 40 12.500 38Q9 30 8.500 20Z',S,()=>{li(tint(S,-.35),.7,'M20 20V37M12.500 26.500Q16 29 19.500 26.500M27.500 26.500Q24 29 20.500 26.500M15 31.500Q20 33.500 25 31.500M15.500 34.500Q20 36.500 24.500 34.500');li(tint(S,.4),.5,'M12 23Q15 21 18 23M22 23Q25 21 28 23');scales(26,10,30,20,37)});
   if(o===0){sh('M11.500 30.500Q20 32.500 28.500 30.500L31 40.500L27 38.500L24 41.500L20 39L16 41.500L13 38.500L9 40.500Z',C,()=>{cloth(C,30,42);folds(8,31,41,C,10,30)});li('#6b3a24',1.300,'M10.500 20L28.500 31');for(let k=0;k<6;k++)poly(x,'#fff0d8',12+k*2.800,21+k*1.700,13.500+k*2.800,21.800+k*1.700,12.200+k*2.800,24+k*1.700);belt(30.800,11.300,28.700,'#7a4028');gem(20,30.800,1.500,'#ff8a3a')}
@@ -539,7 +540,7 @@ function figure(r,o,f,v=0,sc=2){const kid=o>5;if(kid)o-=6;return cv(40,48,x=>{x.
   if(o===3){sh('M9 14Q9 3.500 20 3Q31 3.500 31 14Z','#7a665a',()=>{hairs(30,9,31,3,14,'#7a665a',.8);li('#5a463c',.6,'M20 3V14M12 5.500Q15 9 14.500 14M28 5.500Q25 9 25.500 14')});for(let k=0;k<13;k++){const u=8.500+k*1.930;for(let j=0;j<4;j++)li(j%2?'#fff8ec':'#cfc0ac',.8,`M${u} ${14+Math.abs(k-6)*.12}l${q2(1.300)} ${q2(1.900)}`)}for(const s of [-1,1])sh(`M${20+s*8.500} 14L${20+s*11.500} 14L${20+s*11.200} 20L${20+s*9.800} 21.500L${20+s*8.500} 20Z`,'#7a665a')}
   if(o===4){sh('M13 11.500L12.300-1Q20-2.500 27.700-1L27 11.500Z',C,()=>{cloth(C,-2,12);li(tint(C,.5),.8,'M14.500 1V10')});sh('M6.500 12Q20 8 33.500 12Q31 15 20 14Q9 15 6.500 12Z',tint2(C,-.2));li(GO,1.900,'M13 9.500Q20 11 27 9.500');buckle(20,9.800);li('#fff',.7,'M25.500 9Q30 5 30 .5');for(let k=0;k<6;k++)li(k%2?'#fff':'#a8d0e8',.6,`M${27+k*.55} ${7.500-k*1.250}l2-.4`)}
   if(o===5){sh('M8.500 17Q8 4 20 2.500Q32 4 31.500 17L28 15.500Q20 12.500 12 15.500Z','#a5b0c6',()=>{li('#fff',.8,'M12.500 11Q13.500 6.500 17.500 4.500');li('#6a7488',.4,'M14 4V16M26 4V16')});sh('M18.500 1.500h3V16l-1.500 2.500-1.500-2.500Z',GO);li(GO,1.500,'M9 16.500Q20 11.500 31 16.500');for(let k=0;k<7;k++)el(x,'#7a5418',11+k*3,15.500-Math.sin(k/6*3.140)*2,.4);for(const s of [-1,1])sh(`M${20+s*10} 11Q${20+s*16} 9 ${20+s*16.500} 2.500Q${20+s*18.500} 11 ${20+s*11} 15Z`,'#fff0d8',()=>{for(let k=0;k<4;k++)li('#b8a488',.45,`M${20+s*(11.500+k*1.500)} ${7+k*-.5}l${s} 6`)},8,34);gem(20,8,1.200,'#5fa8ff')}
- }},sc)}
+ }},sc);out.limb=limb;return out}
 // wie tint, aber als Hexwert zum Weiterrechnen
 const tint2=(c,f=-.18)=>'#'+tint(c,f).match(/\d+/g).map(n=>(+n).toString(16).padStart(2,'0')).join('');
 const figs=new Map(),fig=(r,o,f=0,v=0,m=1)=>{const k=((r*10+o)*2+f)*8+v*2+m;let c=figs.get(k);c||figs.set(k,c=figure(r,o,f,v,m?4:1.600));return c};
@@ -926,18 +927,48 @@ const ease=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*ease(cl(t,0,1));
 // Ausschlag eines Schlages: ausholen, zuschlagen, zurück
 const swing=(p,rest,up,down)=>p<.3?mix(rest,up,p/.3):p<.55?mix(up,down,(p-.3)/.25):mix(down,rest,(p-.55)/.45);
 const WORK={wood:3,stone:4,food:5,build:6,craft:6,plant:4,road:4,reno:6};
+// ---------- Gehen ----------
+// Gangart je Volk: Schrittweite, Fußhöhe, Auf und Ab, seitliches Wiegen, Vorbeugen. Elfen schweben, Dämonen stampfen, Zwerge watscheln.
+const GAIT=[[1,1,1,.03,.035],[1.12,.8,.55,.015,.02],[1.06,1.3,1.35,.045,.08],[.82,1.05,1.15,.085,.025]];
+const bootP=new Map(),shoe=w=>{let b=bootP.get(w);if(!b){const h=w*.56;bootP.set(w,b=new Path2D(`M${-h} -2.4h${h*2}l.2 3.800q1.300 .4 1.300 2.300h${-(h*2+2.200)}q-.6-2.600 .5-6.100Z`))}return b};
+const shade=new Map(),dim=(c,f)=>{const k=c+f;let v=shade.get(k);v||shade.set(k,v=tint2(c,f));return v};
+// Ein Bein, a ist der Stand im Schritt: Der Fuß schwingt angehoben nach vorn und bleibt dann stehen, während der Körper weiterzieht.
+function legAt(g,s,a,L,k,up,m,bob,fine){const [c0,b0,w,d,claw]=L,q=Math.sin(a),lift=Math.max(0,Math.cos(a))*up*m,A=20+s*d*(1-.25*m),E=A+q*k*m+(1-m)*-s*2.200,y=41-lift,c=s>0?dim(c0,-.14):c0,b=s>0?dim(b0,-.14):b0;
+ const line=(col,W,o=0)=>{g.strokeStyle=col;g.lineWidth=W;g.beginPath();g.moveTo(A+o,31-bob);g.quadraticCurveTo((A+E)/2+lift*.85+.5*m+o,35.500-lift*.55-bob*.5,E+o,y-.5);g.stroke()};g.lineCap='round';
+ if(fine)line(dim(c0,-.55),w+.5);line(c,w-.5);if(fine)line(dim(c,.24),w*.22,-w*.2);
+ g.save();g.translate(E,y);g.rotate((q>0?-.32:.6)*q*q*m);g.fillStyle=b;const P=shoe(w);g.fill(P);if(fine){g.strokeStyle=dim(b0,-.6);g.lineWidth=.45;g.stroke(P);ln(g,dim(b0,-.7),.8,-w*.56-.3,3.700,w*.56+1.300,3.700);ln(g,dim(b0,.28),.9,-w*.56+.3,-2,w*.56-.3,-2);for(let i=0;i<2;i++)ln(g,dim(b0,.55),.28,-.8,-.4+i*1.300,.9,.2+i*1.300)}if(claw)for(let i=0;i<2;i++)poly(g,'#fff0d8',-.3+i*1.900,3.900,.5+i*1.900,2.400,1.500+i*1.900,3.900);g.restore()}
+function armAt(g,s,a,L,k,up,fine){if(!L)return;const [c,skin,cuff,w,y]=L,q=Math.sin(a)*k,hx=20+s*(12.500-up*.12)+q,hy=29.500-(s>0?1.500:0)-Math.abs(q)*.32-up,X=20+s*7.800,cx=20+s*12-q*.25+up*s*.25,cy=y+2.500+(up?up*.35:0);
+ const line=(col,W,o=0)=>{g.strokeStyle=col;g.lineWidth=W;g.beginPath();g.moveTo(X+o,y+o);g.quadraticCurveTo(cx+o,cy+o,hx-s*.3+o,hy-1.500+o);g.stroke()};g.lineCap='round';
+ if(fine)line(dim(c,-.55),w+.8);line(c,w);if(fine){line(dim(c,.24),w*.35,-w*.17);el(g,dim(skin,-.5),hx,hy+.6,2.050,2.150)}el(g,skin,hx,hy+.5,1.750,1.850);if(fine){el(g,dim(skin,.3),hx-.6,hy,.75,.7);el(g,cuff,hx-s*.3,hy-1.400,w*.52,.85)}}
+// Übergänge zwischen Stehen und Gehen und beim Umdrehen, nur für die Anzeige
+const pose=new WeakMap();
+function poseOf(o,mv,now,still){let p=pose.get(o);const f=o.left?-1:1;if(!p)pose.set(o,p={m:mv?1:0,f,t:now});const d=Math.min(120,Math.max(0,now-p.t));p.t=now;if(still){p.m=0;p.f=f;return p}p.m=mv?Math.min(1,p.m+d/140):Math.max(0,p.m-d/170);p.f+=cl(f-p.f,-d/75,d/75);return p}
+// Bei sehr vielen Figuren im Bild fallen Umrisse und Schnürsenkel an Armen und Beinen weg.
+let crowd=0,crowdN=0,crowdT=0;
 function drawUnit(o,x,y,al,now){
+ if(now!==crowdT){crowdT=now;crowd=crowdN;crowdN=0}crowdN++;
  const still=calm.matches,sea=h[id(x,y)]<SEA,mv=speed>0&&Math.abs(o.x-o.px)+Math.abs(o.y-o.py)>.002,kid=o.age<ADULT,arm=!kid&&(o.job==='raid'||o.foe),s=(kid?.5+o.age*.028:1)*.95*(has(o,1)?1.25:1),hg=s*1.2,T=still?0:now/1000+o.id*.37,w=wpn(o),wi=wid(o),A=ARMS[wi];
  if(sel===o){g.strokeStyle='#fff';g.lineWidth=.1;g.beginPath();g.ellipse(x,y,.6,.3,0,0,7);g.stroke()}
- const im=fig(o.r,kid?6+o.id%4:arm?5:o.job==='trade'?4:o.id%4,mv?(now/240+o.id|0)&1:0,o.id>>2&3,view.z*dpr>46?1:0);
+ const jig=!mv&&(o.joy>tick&&!o.foe||kid&&o.job==='play'),ps=poseOf(o,mv,now,still),m=ps.m,walk=(m>.02||o.carry)&&!still&&!jig&&!(sea&&o.boat);
+ const im=fig(o.r,kid?6+o.id%4:arm?5:o.job==='trade'?4:o.id%4,walk?1:0,o.id>>2&3,view.z*dpr>46?1:0);
  g.save();g.translate(x,y);
  if(sea&&o.boat){const L=o.ship||0,W2=[1.5,1.7,2.2,2.8][L];
   if(mv&&!still){g.strokeStyle='#e6fff8';g.lineWidth=.06;const b=o.left?1:-1;for(let k=0;k<3;k++){const p=(T*.7+k/3)%1;g.globalAlpha=(1-p)*.6;g.beginPath();g.moveTo(b*(W2*.35+p*1.3),-.1-p*.25);g.quadraticCurveTo(b*(W2*.4+p*1.5),.05,b*(W2*.35+p*1.3),.2+p*.3);g.stroke()}g.globalAlpha=1}
   g.translate(0,Math.sin(T*1.9)*.05);g.rotate(Math.sin(T*1.5)*.045);if(o.left)g.scale(-1,1);if(L<2)g.drawImage(im,-s/2,-hg-.2,s,hg);g.drawImage(ship(o.r,L),-W2/2,-W2*.72,W2,W2*64/72);if(o.sick)el(g,'#8dc63f',0,-hg-.05,.13);g.restore();return}
- if(o.left)g.scale(-1,1);
+ g.scale(Math.abs(ps.f)<.22?(ps.f<0?-.22:.22):ps.f,1);
  const atk=o.at!=null?(tick-o.at+al)/(w===2?13:Math.min(9,A.c)):9,hit=o.ht!=null?(tick-o.ht+al)/4:9,joy=o.joy>tick&&!mv&&!o.foe,work=!mv&&o.w>0&&Math.abs(o.x-o.tx)+Math.abs(o.y-o.ty)<.6&&WORK[o.job],play=kid&&o.job==='play'&&!mv;
  let dy=0,rot=0,sx=1,sy=1;
- if(!still){if(mv){dy=-Math.abs(Math.sin(T*6))*.07;rot=Math.sin(T*6)*.055+(arm?.08:0)}else{sy=1+Math.sin(T*2.2)*.025;sx=2-sy}
+ // Der Schritt folgt dem gelaufenen Weg, damit die Füße nicht rutschen. Im Zeitraffer werden die Schritte länger statt hektisch.
+ const G=GAIT[o.r],run=arm&&o.job==='raid'||has(o,2)&&!kid,un=s/40*.905,vx=o.x-o.px,vy=o.y-o.py,vd=Math.hypot(vx,vy),side=vd>.002?Math.max(.35,Math.abs(vx)/vd):1,kk=5*G[0]*(run?1.300:1),ph=walk?((o.wk||0)-vd*(1-al))/(kk*un*4*Math.max(1,speed/2))*6.283+o.id:0,bob=walk?(Math.abs(Math.cos(ph))*(run?3:kid?2.600:1.900)*G[2])*m:0,fine=view.z*dpr>44&&crowd<130,fit=()=>{g.translate(0,-hg+.1+46.500*s/40);g.scale(un,un);g.translate(-20,-46.500)};
+ if(walk){
+  // Fußspuren im Sand und im Schnee
+  if(fine&&mv&&!o.boat&&vd>.002&&(h[id(x,y)]>.84||bio[id(x,y)]===1)&&!(rd[id(x,y)]&3)){const L=kk*un*2*Math.max(1,speed/2),e=((o.wk||0)-vd*(1-al))/L,b=(o.wk||0)/L;for(let k=1;k<6;k++){const t=(e-Math.floor(e)+k-.5)*L;if(t>b*L)break;const u=(Math.floor(e)-k&1?1:-1)*.07;g.globalAlpha=.34*(1-k/6);el(g,'#3a2a3a',(-vx*t-vy*u)/vd*(ps.f<0?-1:1),(-vy*t+vx*u)/vd-.01,.055,.035)}g.globalAlpha=1}
+  g.save();fit();const j=bob*.35;el(g,'#0b1a2a2e',20.500,45,12.500-j,3.200);el(g,'#0b1a2a48',20.500,45,9.500-j,2.200);
+  const K=im.limb,up=3.700*G[1]*(run?1.450:1)*(1.500-side*.5);for(const q of [1,-1])legAt(g,q,ph+(q>0?Math.PI:0),K.legs,kk*side,up,m,bob,fine);
+  // Staub beim Auftreten
+  if(fine&&(run||o.r===2)&&mv&&!(h[id(x,y)]>.84)){const p=(ph/Math.PI+.5)%1;g.globalAlpha=(1-p)*.45;for(let k=0;k<3;k++)el(g,'#e9dcd0',16-p*7-k*2.500,44.500-p*(1+k*1.200),1+p*1.800);g.globalAlpha=1}
+  g.restore()}
+ if(!still){if(walk){dy=-bob*un;rot=(Math.sin(ph)*G[3]+G[4]*side*(run?2.400:1))*m}else{sy=1+Math.sin(T*2.2)*.025;sx=2-sy}
   if(joy){const j=Math.abs(Math.sin(T*6));dy=-j*.45;sy=.94+j*.1;rot=Math.sin(T*6)*.12}
   if(play){const j=(T*.55)%2;if(j<.5){dy=-Math.sin(j*Math.PI*2)*.55;if(o.id%2)rot=ease(j*2)*Math.PI*2}}
   if(work)rot=Math.max(0,Math.sin(T*5))*.13;if(atk<1&&w===0)rot=Math.sin(atk*Math.PI)*.2;if(hit<1){dy-=Math.sin(hit*Math.PI)*.12;rot-=.22*(1-hit)}
@@ -946,7 +977,10 @@ function drawUnit(o,x,y,al,now){
  // Zauberkreis am Boden, solange der Stab Kraft sammelt
  const load=arm&&w===2&&o.foe&&o.cd<8;if(load||arm&&w===2&&atk<.5){const p=load?1-o.cd/8:1-atk*2;g.globalAlpha=cl(p,.15,1)*.9;g.strokeStyle=MAGIC[o.r][0];g.lineWidth=.07;g.beginPath();g.ellipse(0,0,.35+p*.35,.16+p*.16,0,0,7);g.stroke();for(let k=0;k<5;k++){const a=T*3+k*1.257;el(g,MAGIC[o.r][1],Math.cos(a)*(.35+p*.35),Math.sin(a)*(.16+p*.16)-p*.25,.06)}g.globalAlpha=1}
  g.save();g.translate(0,dy-(play&&rot>.2?hg/2:0));g.rotate(rot);g.scale(sx,sy);if(play&&rot>.2)g.translate(0,hg/2);
- g.drawImage(im,-s/2,-hg+.1,s,hg);
+ // Arme schwingen gegen die Beine. Waffe, Schild und Last halten die Hand ruhig.
+ const arms=q=>{const K=im.limb;g.save();fit();const lift=o.carry?q>0?11:9:0,k=lift?0:arm?q>0||A.s?.5:2.200:o.job==='trade'?1.500:(kid?4.400:3.600)*(run?1.300:1);armAt(g,q,ph+(q>0?0:Math.PI),K.arms[q>0?1:0],k*m*Math.max(.55,side),lift,fine);g.restore()};
+ if(o.carry){g.save();g.translate(-.05,-hg*.6);g.rotate(-.12);rr(g,'#7a4a2c',-.72,-.13,1.44,.26,.1);rr(g,'#a06a42',-.72,-.13,1.44,.1,.05);el(g,'#e8c48a',.7,0,.09,.13);el(g,'#b98a52',.7,0,.045,.07);g.restore()}
+ if(walk)arms(-1);g.drawImage(im,-s/2,-hg+.1,s,hg);if(walk)arms(1);
  if(hit<1){g.globalAlpha=(1-hit)*.75;el(g,'#fff',.02,-hg*.52,.3*s,.42*s);g.globalAlpha=1}
  const hold=(k,X,Y,a,z=.55)=>{g.save();g.translate(X,Y);g.rotate(a);g.drawImage(gear(k,o.r),-z/2,-z*1.5,z,z*2);g.restore()};
  if(arm){
@@ -967,7 +1001,6 @@ function drawUnit(o,x,y,al,now){
  g.restore();
  // Späne, Funken, Halme und Staub bei der Arbeit
  if(work&&!still){const p=(T*5/6.283+.65)%1,C={wood:['#c98a4a','#e8c48a'],stone:['#ffe08a','#aeb8cc'],food:['#f0c948','#8dc63f'],build:['#e9dcd0','#c9b7a0'],craft:MAGIC[o.r],plant:['#8a5a34','#8dc63f'],road:['#cbb99c','#8a7a68'],reno:['#e9dcd0','#c9b7a0']}[o.job];if(p<.5){g.globalAlpha=1-p*2;for(let k=0;k<4;k++)el(g,C[k%2],.62+(k-1.500)*p*.55,-.25-Math.sin(p*Math.PI*1.400)*(.35+k%2*.2),.055)}g.globalAlpha=1}
- if(o.carry){g.save();g.translate(-.05,-hg*.62+dy);g.rotate(-.12);rr(g,'#7a4a2c',-.72,-.13,1.44,.26,.1);rr(g,'#a06a42',-.72,-.13,1.44,.1,.05);el(g,'#e8c48a',.7,0,.09,.13);el(g,'#b98a52',.7,0,.045,.07);g.restore()}
  if((o.job==='school'||o.job==='teach')&&!mv){poly(g,'#fff',.05,-.45,.3,-.5,.3,-.24,.05,-.19);poly(g,'#dfe7f2',.3,-.5,.55,-.45,.55,-.19,.3,-.24);ln(g,'#c7432e',.04,.3,-.5,.3,-.24);if(!still)for(let k=0;k<2;k++){const p=(T*.35+k*.5)%1;g.globalAlpha=Math.sin(p*Math.PI);g.save();if(o.left)g.scale(-1,1);const X=(o.left?-1:1)*.3+Math.sin(p*5+k)*.15,Y=-.6-p*.9;if((o.id+k)%2)ln(g,'#ffe08a',.05,X-.1,Y+.12,X,Y-.12,X+.1,Y+.12);else{ln(g,'#7fdfff',.05,X-.1,Y,X+.1,Y);ln(g,'#7fdfff',.05,X,Y-.1,X,Y+.1)}g.restore()}g.globalAlpha=1}
  if(o.slow>tick){g.globalAlpha=.6;for(let k=0;k<3;k++)poly(g,'#bff2ff',-.3+k*.3,-.02,-.22+k*.3,-.28-k%2*.1,-.14+k*.3,-.02);g.globalAlpha=1}
  if(kid&&o.id%3===0){const b=still?0:Math.abs(Math.sin(T*(mv?6:4)));el(g,'#0b1a2a55',.42,-.02,.12,.05);el(g,RACES[(o.r+1)%4].c,.42,-.12-b*.4,.13)}
@@ -1160,7 +1193,7 @@ function travel(u,x,y){if(u.sh)return move(u,x,y);const g=id(x,y);if(u.wg!==g){u
 const WALK=.55,SAIL=.5;
 function move(u,x,y){const dx=x-u.x,dy=y-u.y,d=Math.hypot(dx,dy);if(d<.12)return true;const i=id(u.x,u.y);
  let s=RACES[u.r].spd*(h[i]<SEA?SAIL*SHIPV[u.boat?u.ship||0:0]:WALK*(h[i]>.84?.35:h[i]>.76?.48:h[i]>.66?.65:1)*[1,1.15,1.35,1.6][rd[i]&3])*(has(u,2)?1.45:1)*(u.age<ADULT?.85:u.job==='trade'?1.8:1)*(u.slow>tick?.55:1);s=Math.min(s,d);let a=Math.atan2(dy,dx);
- for(const o of [0,.7,1.4,2.1]){const A=a+o*u.side,X=u.x+Math.cos(A)*s,Y=u.y+Math.sin(A)*s;if(pass(u,X,Y)){if(Math.abs(X-u.x)>.01)u.left=X<u.x?1:0;u.x=X;u.y=Y;return d<.3}}
+ for(const o of [0,.7,1.4,2.1]){const A=a+o*u.side,X=u.x+Math.cos(A)*s,Y=u.y+Math.sin(A)*s;if(pass(u,X,Y)){if(Math.abs(X-u.x)>.01)u.left=X<u.x?1:0;u.x=X;u.y=Y;u.wk=(u.wk||0)+s;return d<.3}}
  u.side=-u.side;return false}
 function spot(u,v,d,f){const c=comp[id(u.x,u.y)];for(let k=0;k<30;k++){const x=v.x+ri(d*2+1)-d,y=v.y+ri(d*2+1)-d;if(inb(x,y)&&comp[id(x,y)]===c&&gr[id(x,y)]!==2&&f(id(x,y)))return[x,y]}return null}
 function task(u,j,p,w){u.job=j;u.tx=p[0]+.25+R()*.5;u.ty=p[1]+.25+R()*.5;u.w=w;u.go=260}
@@ -1569,7 +1602,7 @@ addEventListener('keydown',e=>{if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey)
 // ---------- Speichern ----------
 const enc=a=>{let s='';for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]+35);return s};
 function pack(){return{YT,ages:2,deals,dealN,routes,econ:!$('econ').hidden,rich,W,H,place,rank:!$('rank').hidden,earth,bio:enc(bio),hh:enc(Array.from(h,v=>Math.round(v*1000))),gr:enc(gr),tr:enc(tr),fire:enc(fire),lava:enc(lava),rd:enc(rd),tick,nid,war:Array.from({length:16},(_,i)=>war[i]||0),rel:Array.from({length:16},(_,i)=>+(rel[i]||0).toFixed(1)),warY:Array.from({length:16},(_,i)=>warY[i]||0),snd,log,speed:lastSpeed,view:{...view},auto:$('auto').checked,terr:terrOn,volc,tors,drags,
- units:units.map(({foe,tb,...u})=>({...u,x:+u.x.toFixed(2),y:+u.y.toFixed(2),px:+u.x.toFixed(2),py:+u.y.toFixed(2),hp:+u.hp.toFixed(1),age:+u.age.toFixed(2)})),vills:[...vills.values()].map(({farms,site,reno,shop,sch,...v})=>v),blds:blds.filter(b=>!b.dead)}}
+ units:units.map(({foe,tb,wk,...u})=>({...u,x:+u.x.toFixed(2),y:+u.y.toFixed(2),px:+u.x.toFixed(2),py:+u.y.toFixed(2),hp:+u.hp.toFixed(1),age:+u.age.toFixed(2)})),vills:[...vills.values()].map(({farms,site,reno,shop,sch,...v})=>v),blds:blds.filter(b=>!b.dead)}}
 function unpack(d){
  // Ältere Spielstände waren 160 x 110 Felder groß: Sie kommen in die Mitte der größeren Karte.
  sizeWorld(...(d.W>300?[480,331]:[200,138]));const w=d.W||160,q=d.H||110,ox=(W-w)>>1,oy=(H-q)>>1,load=(t,a,fill,f=1)=>{a.fill(fill);if(!t)return;for(let y=0;y<q;y++)for(let x=0;x<w;x++)a[(y+oy)*W+x+ox]=(t.charCodeAt(y*w+x)-35)*f};
