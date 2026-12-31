@@ -68,7 +68,7 @@ footer{background:#331a35;padding:6px 16px max(8px,env(safe-area-inset-bottom))}
 dialog{background:#331a35;color:#fff;border:0;border-radius:18px;padding:20px;width:min(400px,calc(100% - 32px))}
 dialog::backdrop{background:#0b2a30aa}
 dialog .go{background:#ff6b4a;color:#2a0f16;font-weight:800;padding:0 18px}dialog .no{padding:0 14px}
-@media(max-width:600px){#bTerr,#bRank,#bEcon{padding:0 9px}.lb{gap:5px}h1{font-size:27px}header{padding:4px 16px;gap:2px 10px}#speed{order:5;width:100%}#speed button{flex:1}.acts button{padding:0 9px}#tabs button{padding:0 6px;font-size:15px}footer .row{flex-wrap:nowrap;gap:4px}#size button{width:40px}#tools button{width:76px}aside{max-height:62%;top:auto;bottom:10px}}
+@media(max-width:600px){#bTerr,#bRank,#bEcon{padding:0 9px}.lb{gap:5px}h1{font-size:27px}header{padding:4px 16px;gap:2px 10px}#speed{order:5;width:100%}#speed button{flex:1;min-width:0;padding:0 2px}.acts button{padding:0 9px}#tabs button{padding:0 6px;font-size:15px}footer .row{flex-wrap:nowrap;gap:4px}#size button{width:40px}#tools button{width:76px}aside{max-height:62%;top:auto;bottom:10px}}
 @media(max-height:560px){#desc{display:none}}
 </style></head><body>
 <header><h1>Vierlande</h1><span id="year">Jahr 0</span>
@@ -1027,10 +1027,10 @@ function drawUnit(o,x,y,al,now){
  const atk=o.at!=null?(tick-o.at+al)/(w===2?13:Math.min(9,A.c)):9,hit=o.ht!=null?(tick-o.ht+al)/4:9,joy=o.joy>tick&&!mv&&!o.foe,work=!mv&&o.w>0&&Math.abs(o.x-o.tx)+Math.abs(o.y-o.ty)<.6&&WORK[o.job],play=kid&&o.job==='play'&&!mv;
  let dy=0,rot=0,sx=1,sy=1;
  // Der Schritt folgt dem gelaufenen Weg, damit die Füße nicht rutschen. Im Zeitraffer werden die Schritte länger statt hektisch.
- const G=GAIT[o.r],run=arm&&o.job==='raid'||has(o,2)&&!kid||o.job==='hide',un=s/40*.905,vx=o.x-o.px,vy=o.y-o.py,vd=Math.hypot(vx,vy),side=vd>.002?Math.max(.35,Math.abs(vx)/vd):1,kk=5*G[0]*(run?1.300:1),ph=walk?((o.wk||0)-vd*(1-al))/(kk*un*gi*4*Math.max(1,speed/2))*6.283+o.id:0,bob=walk?(Math.abs(Math.cos(ph))*(run?3:kid?2.600:1.900)*G[2])*m:0,fine=view.z*dpr*gi>44&&crowd<130,fit=()=>{g.translate(0,-hg+.1+46.500*s/40);g.scale(un,un);g.translate(-20,-46.500)};
+ const G=GAIT[o.r],run=arm&&o.job==='raid'||has(o,2)&&!kid||o.job==='hide',un=s/40*.905,vx=o.x-o.px,vy=o.y-o.py,vd=Math.hypot(vx,vy),side=vd>.002?Math.max(.35,Math.abs(vx)/vd):1,kk=5*G[0]*(run?1.300:1),ph=walk?((o.wk||0)-vd*(1-al))/(kk*un*gi*4*cl(speed/2,1,5))*6.283+o.id:0,bob=walk?(Math.abs(Math.cos(ph))*(run?3:kid?2.600:1.900)*G[2])*m:0,fine=view.z*dpr*gi>44&&crowd<130,fit=()=>{g.translate(0,-hg+.1+46.500*s/40);g.scale(un,un);g.translate(-20,-46.500)};
  if(walk){
   // Fußspuren im Sand und im Schnee
-  if(fine&&mv&&!o.boat&&vd>.002&&(h[id(x,y)]>.84||bio[id(x,y)]===1)&&!(rd[id(x,y)]&3)){const L=kk*un*2*Math.max(1,speed/2),e=((o.wk||0)-vd*(1-al))/gi/L,b=(o.wk||0)/gi/L;for(let k=1;k<6;k++){const t=(e-Math.floor(e)+k-.5)*L;if(t>b*L)break;const u=(Math.floor(e)-k&1?1:-1)*.07;g.globalAlpha=.34*(1-k/6);el(g,'#3a2a3a',(-vx*t-vy*u)/vd*(ps.f<0?-1:1),(-vy*t+vx*u)/vd-.01,.055,.035)}g.globalAlpha=1}
+  if(fine&&mv&&!o.boat&&vd>.002&&(h[id(x,y)]>.84||bio[id(x,y)]===1)&&!(rd[id(x,y)]&3)){const L=kk*un*2*cl(speed/2,1,5),e=((o.wk||0)-vd*(1-al))/gi/L,b=(o.wk||0)/gi/L;for(let k=1;k<6;k++){const t=(e-Math.floor(e)+k-.5)*L;if(t>b*L)break;const u=(Math.floor(e)-k&1?1:-1)*.07;g.globalAlpha=.34*(1-k/6);el(g,'#3a2a3a',(-vx*t-vy*u)/vd*(ps.f<0?-1:1),(-vy*t+vx*u)/vd-.01,.055,.035)}g.globalAlpha=1}
   g.save();fit();const j=bob*.35;el(g,'#0b1a2a2e',20.500,45,12.500-j,3.200);el(g,'#0b1a2a48',20.500,45,9.500-j,2.200);
   const K=im.limb,up=3.700*G[1]*(run?1.450:1)*(1.500-side*.5);for(const q of [1,-1])legAt(g,q,ph+(q>0?Math.PI:0),K.legs,kk*side,up,m,bob,fine);
   // Staub beim Auftreten
@@ -1710,7 +1710,7 @@ function info(){const s=sel;$('info').hidden=!s;if(!s)return;let t,p;
  const isU=s.age!=null,isV=s.food!=null&&vills.has(s.id);$('iC').hidden=!isU;$('iS').hidden=!isU||!statsOn;$('iB').hidden=!(isU&&!s.dead||isV);$('iM').hidden=!isU;$('iF').textContent=isV?'Bewohner beobachten':follow?'Nicht mehr folgen':'Verfolgen';$('iF').setAttribute('aria-pressed',follow);$('iM').setAttribute('aria-expanded',statsOn);
  if($('iT').textContent!==t)$('iT').textContent=t;if($('iP').textContent!==p)$('iP').textContent=p}
 $('iX').onclick=()=>{setFollow(false);sel=null;info()};
-const SP=[0,1,2,3,5,10];
+const SP=[0,1,2,3,5,10,20];
 $('speed').innerHTML=SP.map(s=>`<button data-s="${s}" ${s?'':'aria-label="Pause"'}>${s?s+'x':'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M1 0h4v14H1zM9 0h4v14H9z" fill="currentColor"/></svg>'}</button>`).join('');
 function setSpeed(s){speed=s;if(s)lastSpeed=s;for(const b of $('speed').children)b.setAttribute('aria-pressed',+b.dataset.s===s)}
 $('speed').onclick=e=>{const b=e.target.closest('button');b&&setSpeed(+b.dataset.s)};
@@ -1784,7 +1784,7 @@ map.onpointerup=up;map.onpointercancel=up;map.onpointerleave=()=>{if(!P.size)cur
 map.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)),...loc(e))},{passive:false});
 addEventListener('keydown',e=>{if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,s=60/view.z,b=e.target.closest?.('button,input');
  const d={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s],a:[-s,0],d:[s,0],w:[0,-s],s:[0,s]}[k];
- if(d){follow=false;view.x+=d[0];view.y+=d[1];clampV();e.preventDefault()}else if(k===' '&&!b){setSpeed(speed?0:lastSpeed);e.preventDefault()}else if(k==='f'&&sel){setFollow(!follow);info()}else if(k==='g')setTerr(!terrOn);else if(k==='h')econ($('econ').hidden);else if(k==='r')rank($('rank').hidden);else if(k==='+')zoom(1.25);else if(k==='-')zoom(.8);else if(k==='Enter'&&e.target===map)use(view.x,view.y,true);else if(k>='1'&&k<='5')setSpeed(SP[+k])});
+ if(d){follow=false;view.x+=d[0];view.y+=d[1];clampV();e.preventDefault()}else if(k===' '&&!b){setSpeed(speed?0:lastSpeed);e.preventDefault()}else if(k==='f'&&sel){setFollow(!follow);info()}else if(k==='g')setTerr(!terrOn);else if(k==='h')econ($('econ').hidden);else if(k==='r')rank($('rank').hidden);else if(k==='+')zoom(1.25);else if(k==='-')zoom(.8);else if(k==='Enter'&&e.target===map)use(view.x,view.y,true);else if(k>='1'&&k<='6')setSpeed(SP[+k])});
 // ---------- Speichern ----------
 // Große Karten: gleiche Felder hintereinander werden als Wert und Anzahl gespeichert, Wesen als Tabelle mit einer Kopfzeile
 const enc=a=>{let s='';if(!huge()){for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]+35);return s}for(let i=0;i<a.length;){let n=1;while(n<9000&&i+n<a.length&&a[i+n]===a[i])n++;s+=String.fromCharCode(a[i]+35);if(n>2){s+=String.fromCharCode(5000+n);i+=n}else i++}return'\u4e00'+s};
